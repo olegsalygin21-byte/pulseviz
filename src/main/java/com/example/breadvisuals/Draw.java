@@ -72,14 +72,15 @@ public final class Draw {
         g.blit(RenderPipelines.GUI_TEXTURED, CIRCLE, x, y, u, v, r, r, 64, 64, 128, 128, color);
     }
 
-    private static final ItemStack LOAF = new ItemStack(Items.BREAD);
+    private static ItemStack loaf;
 
     /** Vanilla bread, centered on cx, cy. */
     public static void bread(GuiGraphics g, int cx, int cy, int size) {
         g.pose().pushMatrix();
         g.pose().translate(cx, cy);
         g.pose().scale(size / 16f, size / 16f);
-        g.renderItem(LOAF, -8, -8);
+        if (loaf == null) loaf = new ItemStack(Items.BREAD);
+        g.renderItem(loaf, -8, -8);
         g.pose().popMatrix();
     }
 

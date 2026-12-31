@@ -230,7 +230,6 @@ public final class Config {
     private static void add(String id, String name, int tab, boolean on) {
         MODULES.add(new Module(id, name, tab));
         VALUES.put(id, on);
-        if (id.startsWith("pack_")) applyPack(id, on);
     }
 
     public static boolean get(String id) {
@@ -241,6 +240,7 @@ public final class Config {
         boolean on = !get(id);
         if (on && id.startsWith("sky_")) VALUES.replaceAll((k, v) -> k.startsWith("sky_") ? false : v);
         VALUES.put(id, on);
+        if (id.startsWith("pack_")) applyPack(id, on);
         save();
     }
 
