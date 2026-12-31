@@ -1,0 +1,2 @@
+{ "required": true, "package": "com.example.breadvisuals.mixin", "compatibilityLevel": "JAVA_21",
+  "client": ["DebugRendererMixin", "GameRendererMixin", "SkyRendererMixin", "MouseHandlerMixin"], "injectors": { "defaultRequire": 0 } }

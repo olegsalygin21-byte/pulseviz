@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "id": "pulsevisuals",
+  "id": "breadvisuals",
   "version": "${version}",
-  "name": "Pulse Visuals",
+  "name": "Bread Visuals",
   "environment": "client",
-  "mixins": ["pulsevisuals.mixins.json"],
-  "entrypoints": { "client": ["com.example.pulsevisuals.PulseVisualsClient"] },
+  "mixins": ["breadvisuals.mixins.json"],
+  "entrypoints": { "client": ["com.example.breadvisuals.BreadVisualsClient"] },
   "depends": { "fabricloader": ">=0.18.0", "minecraft": "1.21.11", "java": ">=21", "fabric-api": "*" }
 }
