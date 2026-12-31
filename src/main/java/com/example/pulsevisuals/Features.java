@@ -5,7 +5,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import net.minecraft.client.OptionInstance;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
@@ -36,6 +38,8 @@ public final class Features {
     private static int savedFov = -1;
 
     private record Pickup(String text, long time) {}
+
+    private static boolean dead;
 
     private Features() {}
 
@@ -85,6 +89,15 @@ public final class Features {
     private static void overrides(Minecraft mc) {
         override(mc.options.damageTiltStrength(), "no_hurt_cam", 0.0, Double::parseDouble);
         override(mc.options.fovEffectScale(), "static_fov", 0.0, Double::parseDouble);
+        override(mc.options.autoJump(), "auto_jump", true, Boolean::parseBoolean);
+        override(mc.options.showSubtitles(), "subtitles", true, Boolean::parseBoolean);
+        override(mc.options.entityShadows(), "no_shadows", false, Boolean::parseBoolean);
+        override(mc.options.cloudStatus(), "no_clouds", CloudStatus.OFF, saved -> {
+            for (CloudStatus c : CloudStatus.values()) {
+                if (String.valueOf(c).equals(saved)) return c;
+            }
+            return CloudStatus.FANCY;
+        });
         override(mc.options.bobView(), "no_bobbing", false, Boolean::parseBoolean);
         if (Config.get("smooth_camera")) {
             mc.options.smoothCamera = true;
@@ -184,10 +197,18 @@ public final class Features {
             mc.setScreen(null);
         }
 
-        if (mc.player.isDeadOrDying()) {
-            deathPos = mc.player.blockPosition();
+        boolean isDead = mc.player.isDeadOrDying();
+        if (isDead) {
+            BlockPos here = mc.player.blockPosition();
+            if (Config.get("death_chat") && !dead) {
+                mc.player.displayClientMessage(Component.literal(
+                        "Ты умер: " + here.getX() + " " + here.getY() + " " + here.getZ()), false);
+            }
+            deathPos = here;
             deathDimension = mc.level.dimension();
         }
+
+        dead = isDead;
 
         MobEffectInstance current = mc.player.getEffect(MobEffects.NIGHT_VISION);
         if (Config.get("full_bright")) {

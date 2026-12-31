@@ -7,6 +7,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FontDescription;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 /** Drawing helpers. Colors are ARGB. */
 public final class Draw {
@@ -39,41 +41,34 @@ public final class Draw {
         return s;
     }
 
-    /** Rounded rectangle drawn in real screen pixels with anti-aliased corners. */
-    public static void round(GuiGraphics g, int x, int y, int w, int h, int color) {
-        int k = Math.max(1, Minecraft.getInstance().getWindow().getGuiScale());
-        int pw = w * k;
-        int ph = h * k;
-        int r = Math.min(8 * k, Math.min(pw, ph) / 2);
-        int alpha = color >>> 24;
-        int rgb = color & 0xFFFFFF;
-        g.pose().pushMatrix();
-        g.pose().translate(x, y);
-        g.pose().scale(1f / k, 1f / k);
-        for (int i = 0; i < r; i++) {
-            double d = r - i - 0.5;
-            double exact = r - Math.sqrt(r * r - d * d);
-            int inset = (int) Math.ceil(exact);
-            int edge = (int) Math.round(alpha * (inset - exact)) << 24 | rgb;
-            for (int row : new int[] {i, ph - 1 - i}) {
-                g.fill(inset, row, pw - inset, row + 1, color);
-                if (inset > 0) {
-                    g.fill(inset - 1, row, inset, row + 1, edge);
-                    g.fill(pw - inset, row, pw - inset + 1, row + 1, edge);
-                }
-            }
-        }
-        g.fill(0, r, pw, ph - r, color);
-        g.pose().popMatrix();
-    }
-
-    private static final Identifier BREAD = Identifier.fromNamespaceAndPath("pulsevisuals", "textures/bread.png");
+    private static final Identifier CIRCLE = Identifier.fromNamespaceAndPath("pulsevisuals", "textures/circle.png");
     private static final Identifier GLOW = Identifier.fromNamespaceAndPath("pulsevisuals", "textures/glow.png");
 
-    /** Smooth loaf icon, centered on cx, cy. */
+    /** Smooth corners from one texture: only seven draw calls per rectangle. */
+    public static void round(GuiGraphics g, int x, int y, int w, int h, int color) {
+        int r = Math.min(8, Math.min(w, h) / 2);
+        corner(g, x, y, r, 0, 0, color);
+        corner(g, x + w - r, y, r, 64, 0, color);
+        corner(g, x, y + h - r, r, 0, 64, color);
+        corner(g, x + w - r, y + h - r, r, 64, 64, color);
+        g.fill(x + r, y, x + w - r, y + r, color);
+        g.fill(x, y + r, x + w, y + h - r, color);
+        g.fill(x + r, y + h - r, x + w - r, y + h, color);
+    }
+
+    private static void corner(GuiGraphics g, int x, int y, int r, int u, int v, int color) {
+        g.blit(RenderPipelines.GUI_TEXTURED, CIRCLE, x, y, u, v, r, r, 64, 64, 128, 128, color);
+    }
+
+    private static final ItemStack LOAF = new ItemStack(Items.BREAD);
+
+    /** Vanilla bread, centered on cx, cy. */
     public static void bread(GuiGraphics g, int cx, int cy, int size) {
-        g.blit(RenderPipelines.GUI_TEXTURED, BREAD, cx - size / 2, cy - size / 2, 0f, 0f,
-                size, size, 128, 128, 128, 128);
+        g.pose().pushMatrix();
+        g.pose().translate(cx, cy);
+        g.pose().scale(size / 16f, size / 16f);
+        g.renderItem(LOAF, -8, -8);
+        g.pose().popMatrix();
     }
 
     public static void glow(GuiGraphics g, int cx, int cy, int radius, int alpha) {

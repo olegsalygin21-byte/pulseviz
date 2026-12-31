@@ -10,6 +10,7 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.world.item.Items;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.core.BlockPos;
@@ -49,7 +50,7 @@ public final class Hud {
 
     public static boolean visible = true;
 
-    public static final List<Widget> WIDGETS = List.of(
+    private static final List<Widget> BASE = List.of(
             new Widget("watermark", 180, 21, 0.95f, 0.1f),
             new Widget("player_card", 130, 34, 0.05f, 0.64f),
             new Widget("armor", 94, 20, 0.09f, 0.76f),
@@ -67,6 +68,11 @@ public final class Hud {
             new Widget("session", 90, 17, 0.78f, 0.02f),
             new Widget("totems", 70, 17, 0.6f, 0.82f),
             new Widget("low_hp", 110, 17, 0.5f, 0.68f));
+
+    public static final List<Widget> WIDGETS =
+            java.util.stream.Stream.concat(BASE.stream(), Info.widgets().stream()).toList();
+
+    private static LivingEntity lastTarget;
 
     public static void render(GuiGraphics g, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
@@ -149,10 +155,18 @@ public final class Hud {
                         + " | " + mc.player.getDirection().getName());
             }
             case "target" -> {
-                if (mc.crosshairPickEntity instanceof LivingEntity t) {
-                    card(g, mc, x, y, t.getName().getString(), t.getHealth(), t.getMaxHealth());
-                } else if (preview) {
-                    card(g, mc, x, y, "Target", 20f, 20f);
+                LivingEntity looked = mc.crosshairPickEntity instanceof LivingEntity t ? t : null;
+                if (looked != null) lastTarget = looked;
+                float in = Anim.get("target", looked != null || preview ? 1f : 0f, 0f);
+                LivingEntity shown = preview && looked == null ? mc.player : lastTarget;
+                if (shown != null && (in > 0.02f || preview)) {
+                    g.pose().pushMatrix();
+                    g.pose().translate(65f + (1f - in) * 30f, 17f);
+                    g.pose().scale(in, in);
+                    g.pose().translate(-65f, -17f);
+                    card(g, mc, 0, 0, shown.getName().getString(), shown.getHealth(), shown.getMaxHealth());
+                    if (shown.hurtTime > 0) Draw.round(g, 0, 0, 130, 34, shown.hurtTime * 12 << 24 | 0xFF3030);
+                    g.pose().popMatrix();
                 }
             }
             case "cps" -> label(g, mc, widget, x, y, Features.cps() + " CPS");
@@ -190,7 +204,11 @@ public final class Hud {
                     Draw.text(g, "Мало здоровья!", x + (110 - Draw.width("Мало здоровья!")) / 2, y + 5, Draw.TEXT);
                 }
             }
-            default -> {}
+            default -> {
+                String text = Info.text(mc, widget.id());
+                if (text == null && preview) text = widget.id();
+                if (text != null) label(g, mc, widget, x, y, text);
+            }
         }
     }
 
@@ -203,8 +221,10 @@ public final class Hud {
     private static void card(GuiGraphics g, Minecraft mc, int x, int y, String name, float hp, float maxHp) {
         int bar = (int) Anim.get("hp." + name, 90 * Math.min(1f, hp / Math.max(1f, maxHp)));
         Draw.round(g, x, y, 130, 34, Draw.PANEL);
-        boolean self = name.equals(mc.player.getName().getString());
-        if (self) PlayerFaceRenderer.draw(g, mc.player.getSkin(), x + 7, y + 6, 12);
+        AbstractClientPlayer owner = mc.level.players().stream()
+                .filter(pl -> pl.getName().getString().equals(name)).findFirst().orElse(null);
+        boolean self = owner != null;
+        if (self) PlayerFaceRenderer.draw(g, owner.getSkin(), x + 7, y + 6, 12);
         Draw.text(g, Draw.trim(name, 98), x + (self ? 24 : 8), y + 8, Draw.TEXT);
         Draw.round(g, x + 8, y + 24, 90, 4, 0x60000000);
         if (bar >= 4) Draw.round(g, x + 8, y + 24, bar, 4, Draw.ACCENT);

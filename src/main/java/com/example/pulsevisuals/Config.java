@@ -13,10 +13,13 @@ import java.util.Properties;
 import net.fabricmc.loader.api.FabricLoader;
 
 public final class Config {
-    public static final String[] TABS = {"Visuals", "HUD", "Utilities"};
+    public static final String[] TABS = {"Visuals", "HUD", "Utilities", "Info"};
 
     public record Module(String id, String name, int tab) {
         public String about() {
+            for (String[] info : Info.LIST) {
+                if (info[0].equals(id)) return info[2];
+            }
             return ABOUT.getOrDefault(id, name);
         }
     }
@@ -54,6 +57,12 @@ public final class Config {
             Map.entry("memory", "Память игры"),
             Map.entry("session", "Время в игре"),
             Map.entry("totems", "Сколько тотемов"),
+            Map.entry("target_ring", "Кольцо вокруг цели под прицелом"),
+            Map.entry("auto_jump", "Авто-прыжок"),
+            Map.entry("no_clouds", "Без облаков"),
+            Map.entry("subtitles", "Субтитры звуков"),
+            Map.entry("no_shadows", "Без теней сущностей"),
+            Map.entry("death_chat", "Координаты смерти в чат"),
             Map.entry("sprint", "Автобег"),
             Map.entry("auto_respawn", "Авто-возрождение"),
             Map.entry("zoom", "Приближение на C"));
@@ -95,6 +104,13 @@ public final class Config {
         add("memory", "Memory", 1, false);
         add("session", "Session Time", 1, false);
         add("totems", "Totem Counter", 1, false);
+        add("target_ring", "Target Ring", 0, true);
+        add("auto_jump", "Auto Jump", 2, false);
+        add("no_clouds", "No Clouds", 0, false);
+        add("subtitles", "Subtitles", 2, false);
+        add("no_shadows", "No Shadows", 0, false);
+        add("death_chat", "Death Coords", 2, true);
+        for (String[] info : Info.LIST) add(info[0], info[1], 3, false);
         add("sprint", "Sprint", 2, false);
         add("auto_respawn", "Auto Respawn", 2, false);
         add("zoom", "Zoom (клавиша C)", 2, true);
