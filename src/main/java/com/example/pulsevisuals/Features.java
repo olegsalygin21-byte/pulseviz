@@ -68,7 +68,7 @@ public final class Features {
     static void playHitSound(Minecraft mc) {
         if (mc.player == null) return;
         String id = SOUNDS[Config.option("hit_sound") % SOUNDS.length];
-        mc.player.playSound(SoundEvent.createVariableRangeEvent(Identifier.withDefaultNamespace(id)), 0.6f, 1.2f);
+        mc.player.playSound(SoundEvent.createVariableRangeEvent(Identifier.withDefaultNamespace(id)), Settings.get("volume"), Settings.get("pitch"));
     }
 
     private static <T> void override(OptionInstance<T> option, String id, T value, Function<String, T> parse) {
@@ -113,7 +113,7 @@ public final class Features {
     static void zoom(Minecraft mc, boolean held) {
         if (held && Config.get("zoom") && mc.screen == null) {
             if (savedFov < 0) savedFov = mc.options.fov().get();
-            mc.options.fov().set(30);
+            mc.options.fov().set((int) Settings.get("zoom_fov"));
         } else if (savedFov >= 0) {
             mc.options.fov().set(savedFov);
             savedFov = -1;
@@ -127,18 +127,23 @@ public final class Features {
         speed = Math.sqrt(dx * dx + dz * dz) * 20;
 
         if (Config.get("jump_circles") && wasOnGround && !player.onGround() && player.getDeltaMovement().y > 0) {
-            for (int i = 0; i < 24; i++) {
-                double a = Math.PI * 2 * i / 24;
+            for (int i = 0; i < (int) Settings.get("jump_count"); i++) {
+                double a = Math.PI * 2 * i / (int) Settings.get("jump_count");
                 mc.level.addParticle(ParticleTypes.END_ROD, player.getX(), player.yo + 0.1, player.getZ(),
-                        Math.cos(a) * 0.12, 0, Math.sin(a) * 0.12);
+                        Math.cos(a) * Settings.get("jump_speed"), 0, Math.sin(a) * Settings.get("jump_speed"));
             }
         }
         wasOnGround = player.onGround();
 
         boolean attack = mc.options.keyAttack.isDown();
+        if (attack && !attackHeld && mc.screen == null && mc.crosshairPickEntity instanceof LivingEntity hit) {
+            Info.combo = System.currentTimeMillis() - Info.lastHit < 3000 ? Info.combo + 1 : 1;
+            Info.lastHit = System.currentTimeMillis();
+            Info.reach = player.getEyePosition().distanceTo(hit.getBoundingBox().getCenter());
+        }
         if (attack && !attackHeld && mc.screen == null && mc.crosshairPickEntity instanceof LivingEntity t) {
             if (Config.get("hit_particles")) {
-                for (int i = 0; i < 12; i++) {
+                for (int i = 0; i < (int) Settings.get("hit_count"); i++) {
                     mc.level.addParticle(ParticleTypes.ENCHANTED_HIT, t.getRandomX(0.6), t.getRandomY(),
                             t.getRandomZ(0.6), 0, 0.1, 0);
                 }

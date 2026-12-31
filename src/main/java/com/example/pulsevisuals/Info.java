@@ -24,16 +24,31 @@ public final class Info {
             {"distance", "Distance", "Расстояние до блока"}, {"entities", "Entities", "Сущности вокруг"},
             {"air", "Air Timer", "Запас воздуха под водой"}, {"fall", "Fall Distance", "Высота падения"},
             {"waypoint", "Waypoint", "Клавиша B ставит точку"}, {"armor_warn", "Armor Warning", "Броня скоро сломается"},
-            {"inv_full", "Inventory Full", "Инвентарь заполнен"}};
+            {"inv_full", "Inventory Full", "Инвентарь заполнен"},
+            {"angle", "Angle", "Углы поворота камеры"},
+            {"date", "Date", "Сегодняшняя дата"},
+            {"pearls", "Pearls", "Сколько эндер-жемчуга"},
+            {"crystals", "Crystals", "Сколько кристаллов"},
+            {"obsidian", "Obsidian", "Сколько обсидиана"},
+            {"cobwebs", "Cobwebs", "Сколько паутины"},
+            {"xpbottles", "XP Bottles", "Пузырьки опыта"},
+            {"bread_count", "Bread", "Сколько хлеба"},
+            {"combo", "Combo", "Серия ударов"},
+            {"hit_distance", "Hit Distance", "Расстояние до центра цели при ударе"},
+            {"ping", "Ping", "Задержка до сервера"},
+            {"height", "Height", "Высота над уровнем моря"}};
 
     static BlockPos waypoint;
+    static int combo;
+    static long lastHit;
+    static double reach;
 
     private Info() {}
 
     static List<Hud.Widget> widgets() {
         List<Hud.Widget> out = new ArrayList<>();
         for (int i = 0; i < LIST.length; i++) {
-            out.add(new Hud.Widget(LIST[i][0], 130, 17, 0.2f + 0.2f * (i % 4), 0.16f + 0.08f * (i / 4)));
+            out.add(new Hud.Widget(LIST[i][0], 130, 17, 0.2f + 0.2f * (i % 4), 0.14f + 0.065f * (i / 4)));
         }
         return out;
     }
@@ -105,6 +120,21 @@ public final class Info {
                 return null;
             }
             case "inv_full": return freeSlots(mc) == 0 ? "Инвентарь полон!" : null;
+            case "angle": return String.format("Yaw %.1f | Pitch %.1f", net.minecraft.util.Mth.wrapDegrees(p.getYRot()), p.getXRot());
+            case "date": return java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy"));
+            case "pearls": return "Жемчуг: " + count(mc, Items.ENDER_PEARL);
+            case "crystals": return "Кристаллы: " + count(mc, Items.END_CRYSTAL);
+            case "obsidian": return "Обсидиан: " + count(mc, Items.OBSIDIAN);
+            case "cobwebs": return "Паутина: " + count(mc, Items.COBWEB);
+            case "xpbottles": return "Пузырьки: " + count(mc, Items.EXPERIENCE_BOTTLE);
+            case "bread_count": return "Хлеб: " + count(mc, Items.BREAD);
+            case "combo": return System.currentTimeMillis() - lastHit < 3000 ? "Комбо x" + combo : null;
+            case "hit_distance": return System.currentTimeMillis() - lastHit < 3000 ? String.format("Удар с %.2f м", reach) : null;
+            case "ping": {
+                var info = mc.getConnection() == null ? null : mc.getConnection().getPlayerInfo(p.getUUID());
+                return info == null ? null : "Пинг " + info.getLatency() + " мс";
+            }
+            case "height": return "Высота: " + (pos.getY() - 63);
             default: return null;
         }
     }

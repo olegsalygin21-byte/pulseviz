@@ -45,7 +45,7 @@ public final class Config {
             Map.entry("pickups", "Что подобрано"),
             Map.entry("keybinds", "Список клавиш мода"),
             Map.entry("animations", "Плавные анимации"),
-            Map.entry("stretch", "Правый клик: сила растяга"),
+            Map.entry("stretch", "Сила растяга: кнопка ... справа"),
             Map.entry("hitboxes", "Правый клик: стиль"),
             Map.entry("trail", "След из частиц"),
             Map.entry("hit_bubble", "Сфера в месте удара"),
@@ -150,15 +150,14 @@ public final class Config {
     }
 
     public static float stretch() {
-        return STRETCH[Math.floorMod(option("stretch"), STRETCH.length)];
+        return Settings.get("stretch_x");
     }
 
     /** Right click on a module. Returns the label of the new setting. */
     public static String cycle(String id) {
         int count = switch (id) {
             case "hit_sound" -> SOUND_NAMES.length;
-            case "stretch" -> STRETCH.length;
-            case "hitboxes" -> HITBOX_NAMES.length;
+                        case "hitboxes" -> HITBOX_NAMES.length;
             default -> 0;
         };
         if (count == 0) return null;
@@ -167,8 +166,7 @@ public final class Config {
         save();
         return switch (id) {
             case "hit_sound" -> "Звук: " + SOUND_NAMES[next];
-            case "stretch" -> "Растяг: x" + STRETCH[next];
-            default -> "Хитбоксы: " + HITBOX_NAMES[next];
+                        default -> "Хитбоксы: " + HITBOX_NAMES[next];
         };
     }
 
@@ -221,6 +219,7 @@ public final class Config {
             try {
                 if (key.startsWith("option.")) OPTIONS.put(key.substring(7), Math.max(0, Integer.parseInt(value)));
                 if (key.startsWith("scale.")) SCALES.put(key.substring(6), Float.parseFloat(value));
+                if (key.startsWith("set.")) Settings.load(key.substring(4), Float.parseFloat(value));
                 if (key.startsWith("saved.")) SAVED.put(key.substring(6), value);
             } catch (NumberFormatException e) {
                 System.err.println("Pulse Visuals: bad value " + key);
@@ -242,6 +241,7 @@ public final class Config {
         OPTIONS.forEach((k, v) -> props.setProperty("option." + k, v.toString()));
         SCALES.forEach((k, v) -> props.setProperty("scale." + k, v.toString()));
         SAVED.forEach((k, v) -> props.setProperty("saved." + k, v));
+        Settings.values().forEach((k, v) -> props.setProperty("set." + k, v.toString()));
         props.setProperty("accent", Integer.toString(accent));
         try (Writer out = Files.newBufferedWriter(FILE)) {
             props.store(out, "Pulse Visuals");

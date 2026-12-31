@@ -12,7 +12,7 @@ import net.minecraft.world.item.Items;
 
 /** Drawing helpers. Colors are ARGB. */
 public final class Draw {
-    public static final int PANEL = 0xF22A1A0F;
+    public static final int PANEL_BASE = 0xF22A1A0F;
     public static final int ROW = 0x1AFFE2B0;
     public static final int TEXT = 0xFFFFF1D6;
     public static final int MUTED = 0xFFB99A73;
@@ -22,6 +22,18 @@ public final class Draw {
     private static final Style FONT = Style.EMPTY.withFont(new FontDescription.Resource(
             Identifier.fromNamespaceAndPath("pulsevisuals", "ui")));
 
+    public static int panelColor() {
+        return (int) (255 * Settings.get("opacity")) << 24 | (PANEL_BASE & 0xFFFFFF);
+    }
+
+    /** Panel with a soft drop shadow and an accent border. */
+    public static void panel(GuiGraphics g, int x, int y, int w, int h) {
+        round(g, x - 2, y, w + 4, h + 4, 0x30000000);
+        int border = (int) (255 * Settings.get("border"));
+        if (border > 0) round(g, x - 1, y - 1, w + 2, h + 2, border << 24 | (ACCENT & 0xFFFFFF));
+        round(g, x, y, w, h, panelColor());
+    }
+
     private Draw() {}
 
     private static Component ui(String s) {
@@ -29,7 +41,7 @@ public final class Draw {
     }
 
     public static void text(GuiGraphics g, String s, int x, int y, int color) {
-        g.drawString(Minecraft.getInstance().font, ui(s), x, y, color, false);
+        g.drawString(Minecraft.getInstance().font, ui(s), x, y, color, Settings.get("shadow") > 0.5f);
     }
 
     public static int width(String s) {
@@ -46,7 +58,7 @@ public final class Draw {
 
     /** Smooth corners from one texture: only seven draw calls per rectangle. */
     public static void round(GuiGraphics g, int x, int y, int w, int h, int color) {
-        int r = Math.min(8, Math.min(w, h) / 2);
+        int r = Math.min(Math.round(Settings.get("radius")), Math.min(w, h) / 2);
         corner(g, x, y, r, 0, 0, color);
         corner(g, x + w - r, y, r, 64, 0, color);
         corner(g, x, y + h - r, r, 0, 64, color);

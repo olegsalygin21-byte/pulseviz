@@ -40,7 +40,7 @@ public class MenuScreen extends Screen {
 
     @Override
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float delta) {
-        g.fill(0, 0, width, height, 0xB8000000);
+        g.fill(0, 0, width, height, (int) (255 * Settings.get("dark")) << 24);
     }
 
     @Override
@@ -53,9 +53,9 @@ public class MenuScreen extends Screen {
         g.pose().translate(width / 2f, height / 2f + (1f - open) * 20f);
         g.pose().scale(0.9f + 0.1f * open, 0.9f + 0.1f * open);
         g.pose().translate(-width / 2f, -height / 2f);
-        steam(g, x, y);
+        if (Settings.get("steam") > 0.5f) steam(g, x, y);
         Draw.round(g, x - 2, y - 2, W + 4, H + 4, 0xFF8A5426);
-        Draw.round(g, x, y, W, H, Draw.PANEL);
+        Draw.panel(g, x, y, W, H);
         int line = Math.round(Anim.get("tab", x + 40 + tab * 52));
         g.fill(line, y + 23, line + 30, y + 25, Draw.ACCENT);
 
@@ -93,15 +93,17 @@ public class MenuScreen extends Screen {
         g.disableScissor();
         if (!info.isEmpty()) {
             int tw = Draw.width(info) + 16;
-            Draw.round(g, (width - tw) / 2, y - 20, tw, 17, Draw.PANEL);
+            Draw.panel(g, (width - tw) / 2, y - 20, tw, 17);
             Draw.text(g, info, (width - tw) / 2 + 8, y - 15, Draw.TEXT);
         }
 
         dock(g, mouseX, mouseY);
-        loaf(g, x - 26, y + 68, 52, -0.2f);
-        loaf(g, x + W - 8, y - 14, 44, 0.5f);
-        loaf(g, x + W + 22, y + 112, 40, -0.4f);
-        loaf(g, x + 72, y + H + 18, 46, 0.2f);
+        if (Settings.get("loaves") > 0.5f) {
+            loaf(g, x - 26, y + 68, 52, -0.2f);
+            loaf(g, x + W - 8, y - 14, 44, 0.5f);
+            loaf(g, x + W + 22, y + 112, 40, -0.4f);
+            loaf(g, x + 72, y + H + 18, 46, 0.2f);
+        }
         g.pose().popMatrix();
     }
 
@@ -118,7 +120,7 @@ public class MenuScreen extends Screen {
     /** Falling crumbs behind the panel. */
     private void crumbs(GuiGraphics g) {
         long now = System.currentTimeMillis();
-        for (int i = 0; i < 28; i++) {
+        for (int i = 0; i < (int) Settings.get("crumbs"); i++) {
             int x = (int) ((i * 97L + 13) % Math.max(1, width) + Math.sin(now / 900.0 + i) * 6);
             int y = (int) ((now / (28 + i % 7 * 6) + i * 61L) % (height + 10)) - 5;
             Draw.round(g, x, y, 2 + i % 2, 2 + i % 2, 0x90E8B060);
@@ -137,10 +139,10 @@ public class MenuScreen extends Screen {
 
     /** Bottom bar: modules, HUD editor, accent color. */
     private void dock(GuiGraphics g, int mouseX, int mouseY) {
-        int x = width / 2 - 48;
+        int x = width / 2 - 63;
         int y = top() + H + 8;
-        Draw.round(g, x, y, 96, 28, Draw.PANEL);
-        for (int i = 0; i < 3; i++) {
+        Draw.panel(g, x, y, 126, 28);
+        for (int i = 0; i < 4; i++) {
             int bx = x + 6 + i * 30;
             boolean hover = inside(mouseX, mouseY, bx, y + 4, 24, 20);
             if (i == 0 || hover) Draw.round(g, bx, y + 4, 24, 20, i == 0 ? Draw.ACCENT : Draw.ROW);
@@ -153,6 +155,8 @@ public class MenuScreen extends Screen {
             g.fill(x + 42 + i * 4, y + 9 + (i % 2) * 2, x + 43 + i * 4, y + 18 + (i % 2) * 2, Draw.TEXT);
         }
         Draw.round(g, x + 72, y + 8, 12, 12, Draw.ACCENT);
+        g.fill(x + 100, y + 9, x + 104, y + 19, Draw.TEXT);
+        g.fill(x + 97, y + 12, x + 107, y + 16, Draw.TEXT);
     }
 
     @Override
@@ -169,7 +173,7 @@ public class MenuScreen extends Screen {
                 return true;
             }
         }
-        int dockX = width / 2 - 48;
+        int dockX = width / 2 - 63;
         int dockY = top() + H + 8;
         if (inside(mx, my, dockX + 36, dockY + 4, 24, 20)) {
             minecraft.setScreen(new HudEditorScreen());
@@ -179,6 +183,10 @@ public class MenuScreen extends Screen {
             Config.nextAccent();
             return true;
         }
+        if (inside(mx, my, dockX + 96, dockY + 4, 24, 20)) {
+            minecraft.setScreen(new SettingsScreen(this, Settings.GROUPS[0]));
+            return true;
+        }
         List<Config.Module> list = shown();
         for (int n = scroll * 2; n < Math.min(list.size(), (scroll + ROWS) * 2); n++) {
             int cx = left() + 8 + (n % 2) * (COL + 4);
@@ -186,7 +194,9 @@ public class MenuScreen extends Screen {
             if (!inside(mx, my, cx, cy, COL, 24)) continue;
             Config.Module m = list.get(n);
             boolean dots = mx >= cx + COL - 52 && mx < cx + COL - 34;
-            if (event.button() == 1 || dots) {
+            if (dots && Settings.groupFor(m.id()) != null) {
+                minecraft.setScreen(new SettingsScreen(this, Settings.groupFor(m.id())));
+            } else if (event.button() == 1 || dots) {
                 String changed = Config.cycle(m.id());
                 info = changed == null ? m.about() : changed;
                 if (m.id().equals("hit_sound")) Features.playHitSound(minecraft);

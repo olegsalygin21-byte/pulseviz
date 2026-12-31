@@ -13,8 +13,8 @@ public final class Hitboxes {
     /** A ring that glides up and down the entity under the crosshair. */
     private static void ring(LivingEntity e, float partial) {
         var base = e.getPosition(partial);
-        double time = System.currentTimeMillis() / 350.0;
-        double radius = e.getBbWidth() * 0.8;
+        double time = System.currentTimeMillis() / 350.0 * Settings.get("ring_speed");
+        double radius = e.getBbWidth() * Settings.get("ring_radius");
         for (int layer = 0; layer < 4; layer++) {
             double y = base.y + e.getBbHeight() * (0.5 + 0.5 * Math.sin(time - layer * 0.25));
             int color = (255 - layer * 60) << 24 | (Draw.ACCENT & 0xFFFFFF);
@@ -38,9 +38,9 @@ public final class Hitboxes {
         if (!Config.get("hitboxes")) return;
         int color = Draw.ACCENT;
         GizmoStyle style = switch (Config.option("hitboxes")) {
-            case 1 -> GizmoStyle.stroke(color, 5f);
-            case 2 -> GizmoStyle.strokeAndFill(color, 2f, 0x33000000 | (color & 0xFFFFFF));
-            default -> GizmoStyle.stroke(color, 2f);
+            case 1 -> GizmoStyle.stroke(color, Settings.get("box_width") * 2);
+            case 2 -> GizmoStyle.strokeAndFill(color, Settings.get("box_width"), 0x33000000 | (color & 0xFFFFFF));
+            default -> GizmoStyle.stroke(color, Settings.get("box_width"));
         };
         for (Entity e : mc.level.entitiesForRendering()) {
             if (!(e instanceof LivingEntity) || e == mc.player || e.isInvisible()

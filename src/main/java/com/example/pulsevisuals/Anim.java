@@ -16,7 +16,7 @@ public final class Anim {
         float dt = (now - TIMES.getOrDefault(key, now)) / 1_000_000_000f;
         TIMES.put(key, now);
         if (!Config.get("animations")) v[0] = target;
-        else v[0] += (target - v[0]) * (1f - (float) Math.exp(-Math.min(dt, 0.1f) * 14f));
+        else v[0] += (target - v[0]) * (1f - (float) Math.exp(-Math.min(dt, 0.1f) * Settings.get("anim_speed")));
         return v[0];
     }
 

@@ -107,7 +107,7 @@ public final class Hud {
             case "watermark" -> {
                 PlayerInfo info = mc.getConnection() == null ? null
                         : mc.getConnection().getPlayerInfo(mc.player.getUUID());
-                Draw.round(g, x, y, 180, 21, Draw.PANEL);
+                Draw.panel(g, x, y, 180, 21);
                 Draw.bread(g, x + 15, y + 10, 18);
                 PlayerFaceRenderer.draw(g, mc.player.getSkin(), x + 30, y + 5, 11);
                 Draw.text(g, Draw.trim(name, 62), x + 45, y + 7, Draw.TEXT);
@@ -116,7 +116,7 @@ public final class Hud {
             }
             case "keybinds" -> {
                 String[][] rows = {{"Menu", "RAlt"}, {"HUD", "V"}, {"Brightness", "K"}, {"Zoom", "C"}};
-                Draw.round(g, x, y, 96, 62, Draw.PANEL);
+                Draw.panel(g, x, y, 96, 62);
                 Draw.text(g, "Keybinds", x + 8, y + 6, Draw.TEXT);
                 for (int i = 0; i < rows.length; i++) {
                     Draw.text(g, rows[i][0], x + 8, y + 19 + i * 10, Draw.MUTED);
@@ -125,7 +125,7 @@ public final class Hud {
             }
             case "player_card" -> card(g, mc, x, y, name, mc.player.getHealth(), mc.player.getMaxHealth());
             case "armor" -> {
-                Draw.round(g, x, y, 94, 20, Draw.PANEL);
+                Draw.panel(g, x, y, 94, 20);
                 int ix = x + 3;
                 for (EquipmentSlot slot : SLOTS) {
                     ItemStack stack = mc.player.getItemBySlot(slot);
@@ -143,7 +143,7 @@ public final class Hud {
                 boolean here = p != null && mc.level.dimension() == Features.deathDimension;
                 if (here || preview) {
                     int dist = here ? (int) Math.sqrt(mc.player.blockPosition().distSqr(p)) : 13;
-                    Draw.round(g, x, y, 120, 18, Draw.PANEL);
+                    Draw.panel(g, x, y, 120, 18);
                     Draw.text(g, "Метка смерти", x + 10, y + 5, Draw.TEXT);
                     Draw.text(g, dist + " м", x + 112 - Draw.width(dist + " м"), y + 5, Draw.ACCENT);
                     Draw.round(g, x + 57, y + 22, 6, 6, Draw.ACCENT);
@@ -214,13 +214,13 @@ public final class Hud {
 
     private static void label(GuiGraphics g, Minecraft mc, Widget widget, int x, int y, String text) {
         String cut = Draw.trim(text, widget.w() - 8);
-        Draw.round(g, x, y, widget.w(), 17, Draw.PANEL);
+        Draw.panel(g, x, y, widget.w(), 17);
         Draw.text(g, cut, x + (widget.w() - Draw.width(cut)) / 2, y + 5, Draw.TEXT);
     }
 
     private static void card(GuiGraphics g, Minecraft mc, int x, int y, String name, float hp, float maxHp) {
         int bar = (int) Anim.get("hp." + name, 90 * Math.min(1f, hp / Math.max(1f, maxHp)));
-        Draw.round(g, x, y, 130, 34, Draw.PANEL);
+        Draw.panel(g, x, y, 130, 34);
         AbstractClientPlayer owner = mc.level.players().stream()
                 .filter(pl -> pl.getName().getString().equals(name)).findFirst().orElse(null);
         boolean self = owner != null;
@@ -235,7 +235,7 @@ public final class Hud {
         var effects = mc.player.getActiveEffects().stream()
                 .filter(e -> e != Features.ownNightVision).toList();
         if (effects.isEmpty() && !preview) return;
-        Draw.round(g, x, y, 136, 24 + effects.size() * 14, Draw.PANEL);
+        Draw.panel(g, x, y, 136, 24 + effects.size() * 14);
         Draw.bread(g, x + 13, y + 11, 18);
         Draw.text(g, "Potions", x + 24, y + 7, Draw.TEXT);
         int row = y + 22;
@@ -265,7 +265,7 @@ public final class Hud {
     }
 
     private static void key(GuiGraphics g, Minecraft mc, KeyMapping k, String label, int x, int y, int w) {
-        Draw.round(g, x, y, w, 20, Anim.mix(Draw.PANEL, Draw.ACCENT, Anim.get("key." + label, k.isDown() ? 1f : 0f)));
+        Draw.round(g, x, y, w, 20, Anim.mix(Draw.panelColor(), Draw.ACCENT, Anim.get("key." + label, k.isDown() ? 1f : 0f)));
         Draw.text(g, label, x + (w - Draw.width(label)) / 2, y + 6, Draw.TEXT);
     }
 
@@ -273,9 +273,14 @@ public final class Hud {
     public static void crosshair(GuiGraphics g) {
         int x = g.guiWidth() / 2;
         int y = g.guiHeight() / 2;
-        g.fill(x - 6, y, x - 2, y + 1, Draw.ACCENT);
-        g.fill(x + 3, y, x + 7, y + 1, Draw.ACCENT);
-        g.fill(x, y - 6, x + 1, y - 2, Draw.ACCENT);
-        g.fill(x, y + 3, x + 1, y + 7, Draw.ACCENT);
+        int len = (int) Settings.get("cross_len");
+        int gap = (int) Settings.get("cross_gap");
+        int t = (int) Settings.get("cross_width");
+        int o = t / 2;
+        g.fill(x - gap - len, y - o, x - gap, y - o + t, Draw.ACCENT);
+        g.fill(x + gap + 1, y - o, x + gap + 1 + len, y - o + t, Draw.ACCENT);
+        g.fill(x - o, y - gap - len, x - o + t, y - gap, Draw.ACCENT);
+        g.fill(x - o, y + gap + 1, x - o + t, y + gap + 1 + len, Draw.ACCENT);
+        if (Settings.get("cross_dot") > 0.5f) g.fill(x, y, x + 1, y + 1, Draw.ACCENT);
     }
 }
