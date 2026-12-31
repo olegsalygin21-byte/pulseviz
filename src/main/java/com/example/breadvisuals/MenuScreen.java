@@ -87,7 +87,7 @@ public class MenuScreen extends Screen {
             g.pose().pushMatrix();
             g.pose().translate(0f, exact - (float) Math.floor(exact));
             Draw.round(g, cx, cy, COL, 24, Anim.mix(Draw.ROW, 0x30FFFFFF, h));
-            Draw.text(g, Draw.trim(m.name(), 100), cx + 10 + Math.round(h * 3), cy + 8,
+            Draw.text(g, Draw.trim(m.id().startsWith("fx_") ? m.name() + ": " + Packs.style(m.id()) : m.name(), 100), cx + 10 + Math.round(h * 3), cy + 8,
                     Anim.mix(Draw.MUTED, Draw.TEXT, Math.max(t, h)));
             Draw.text(g, "...", cx + COL - 48, cy + 5, Anim.mix(Draw.MUTED, Draw.TEXT, h));
             Draw.round(g, cx + COL - 30, cy + 7, 20, 10, Anim.mix(0x40FFFFFF, Draw.ACCENT, t));

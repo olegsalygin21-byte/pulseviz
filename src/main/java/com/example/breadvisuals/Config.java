@@ -17,6 +17,8 @@ public final class Config {
 
     public record Module(String id, String name, int tab) {
         public String about() {
+            if (id.startsWith("pack_")) return "Цвет неба и все частицы сразу";
+            if (id.startsWith("fx_")) return "Правый клик: другой стиль";
             if (id.startsWith("sky_")) return "Цвет неба в обычном мире";
             if (id.equals("friends")) return "Смотри на игрока и нажми G";
             if (id.equals("smooth_turn")) return "Плавный поворот камеры";
@@ -120,6 +122,8 @@ public final class Config {
         for (String[] v : Visuals.LIST) add(v[0], v[1], 0, false);
         add("friends", "Friends", 0, true);
         add("smooth_turn", "Сглаживание камеры", 0, false);
+        for (String[] set : Packs.SETS) add(set[0], set[1], 4, false);
+        for (String[] fx : Packs.EFFECTS) add(fx[0], fx[1], 4, false);
         for (String[] sky : Sky.LIST) add(sky[0], sky[1], 4, false);
         add("sprint", "Sprint", 2, false);
         add("auto_respawn", "Auto Respawn", 2, false);
@@ -168,12 +172,13 @@ public final class Config {
         int count = switch (id) {
             case "hit_sound" -> SOUND_NAMES.length;
                         case "hitboxes" -> HITBOX_NAMES.length;
-            default -> 0;
+            default -> id.startsWith("fx_") ? Packs.STYLES.length : 0;
         };
         if (count == 0) return null;
         int next = (option(id) + 1) % count;
         OPTIONS.put(id, next);
         save();
+        if (id.startsWith("fx_")) return "Стиль: " + Packs.STYLES[next];
         return switch (id) {
             case "hit_sound" -> "Звук: " + SOUND_NAMES[next];
                         default -> "Хитбоксы: " + HITBOX_NAMES[next];
@@ -203,6 +208,19 @@ public final class Config {
         return added;
     }
 
+    private static void applyPack(String id, boolean on) {
+        VALUES.replaceAll((k, v) -> k.startsWith("sky_") || k.startsWith("pack_") ? false : v);
+        for (String[] set : Packs.SETS) {
+            if (!set[0].equals(id)) continue;
+            VALUES.put(id, on);
+            VALUES.put(set[2], on);
+            for (String[] fx : Packs.EFFECTS) {
+                VALUES.put(fx[0], on);
+                OPTIONS.put(fx[0], Integer.parseInt(set[3]));
+            }
+        }
+    }
+
     public static void resetPositions() {
         SCALES.clear();
         POS.clear();
@@ -212,6 +230,7 @@ public final class Config {
     private static void add(String id, String name, int tab, boolean on) {
         MODULES.add(new Module(id, name, tab));
         VALUES.put(id, on);
+        if (id.startsWith("pack_")) applyPack(id, on);
     }
 
     public static boolean get(String id) {

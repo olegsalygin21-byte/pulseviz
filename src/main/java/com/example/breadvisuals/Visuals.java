@@ -45,6 +45,9 @@ public final class Visuals {
                             (Math.random() - 0.5) * 0.6, Math.random() * 0.6, (Math.random() - 0.5) * 0.6);
                 }
             }
+            if (Config.get("fx_kill") && System.currentTimeMillis() - victimTime < 3000) {
+                Packs.burst(mc, "fx_kill", victim.getX(), victim.getY() + 1, victim.getZ(), 60, 0.5);
+            }
             victim = null;
         }
         if (Config.get("aura") && ticks % 2 == 0) {

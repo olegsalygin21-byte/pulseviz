@@ -149,6 +149,9 @@ public final class Features {
                             t.getRandomZ(0.6), 0, 0.1, 0);
                 }
             }
+            if (Config.get("fx_hit")) {
+                Packs.burst(mc, "fx_hit", t.getX(), t.getY() + t.getBbHeight() / 2, t.getZ(), 14, 0.2);
+            }
             if (Config.get("hit_sound")) playHitSound(mc);
             if (Config.get("hit_bubble")) {
                 for (int i = 0; i < 40; i++) {
@@ -164,6 +167,10 @@ public final class Features {
 
         if (Config.get("trail") && speed > 1) {
             mc.level.addParticle(ParticleTypes.END_ROD, player.getX(), player.getY() + 0.1, player.getZ(), 0, 0, 0);
+        }
+
+        if (Config.get("fx_trail") && speed > 1) {
+            mc.level.addParticle(Packs.particle("fx_trail"), player.getX(), player.getY() + 0.2, player.getZ(), 0, 0.02, 0);
         }
 
         if (Config.get("no_weather")) {
