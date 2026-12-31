@@ -102,7 +102,7 @@ public final class Hud {
                 PlayerInfo info = mc.getConnection() == null ? null
                         : mc.getConnection().getPlayerInfo(mc.player.getUUID());
                 Draw.round(g, x, y, 180, 21, Draw.PANEL);
-                Draw.pulse(g, x + 7, y + 5);
+                Draw.bread(g, x + 15, y + 10, 18);
                 PlayerFaceRenderer.draw(g, mc.player.getSkin(), x + 30, y + 5, 11);
                 Draw.text(g, Draw.trim(name, 62), x + 45, y + 7, Draw.TEXT);
                 Draw.text(g, (info == null ? 0 : info.getLatency()) + " ms", x + 112, y + 7, Draw.MUTED);
@@ -216,7 +216,7 @@ public final class Hud {
                 .filter(e -> e != Features.ownNightVision).toList();
         if (effects.isEmpty() && !preview) return;
         Draw.round(g, x, y, 136, 24 + effects.size() * 14, Draw.PANEL);
-        g.renderItem(new ItemStack(Items.POTION), x + 5, y + 2);
+        Draw.bread(g, x + 13, y + 11, 18);
         Draw.text(g, "Potions", x + 24, y + 7, Draw.TEXT);
         int row = y + 22;
         for (MobEffectInstance effect : effects) {

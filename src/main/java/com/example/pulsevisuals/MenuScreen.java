@@ -8,8 +8,6 @@ import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 
 /** Click GUI opened with Right Alt. */
 public class MenuScreen extends Screen {
@@ -26,6 +24,7 @@ public class MenuScreen extends Screen {
         super(Component.literal("Pulse Visuals"));
         Anim.reset("menu");
         Anim.reset("scroll");
+        Config.MODULES.forEach(m -> Anim.reset("row." + m.id()));
     }
 
     private int left() { return (width - W) / 2; }
@@ -48,16 +47,19 @@ public class MenuScreen extends Screen {
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
         int x = left();
         int y = top();
+        crumbs(g);
         float open = Anim.get("menu", 1f, 0f);
         g.pose().pushMatrix();
         g.pose().translate(width / 2f, height / 2f + (1f - open) * 20f);
         g.pose().scale(0.9f + 0.1f * open, 0.9f + 0.1f * open);
         g.pose().translate(-width / 2f, -height / 2f);
+        steam(g, x, y);
+        Draw.round(g, x - 2, y - 2, W + 4, H + 4, 0xFF8A5426);
         Draw.round(g, x, y, W, H, Draw.PANEL);
         int line = Math.round(Anim.get("tab", x + 40 + tab * 52));
         g.fill(line, y + 23, line + 30, y + 25, Draw.ACCENT);
 
-        Draw.pulse(g, x + 12, y + 10);
+        Draw.bread(g, x + 20, y + 15, 22);
         for (int i = 0; i < Config.TABS.length; i++) {
             Draw.text(g, Config.TABS[i], x + 40 + i * 52, y + 12, i == tab ? Draw.TEXT : Draw.MUTED);
             if (i > 0) g.fill(x + 34 + i * 52, y + 12, x + 35 + i * 52, y + 20, 0x30FFFFFF);
@@ -74,7 +76,8 @@ public class MenuScreen extends Screen {
         g.enableScissor(x, y + 34, x + W, y + H - 2);
         for (int n = 0; n < list.size(); n++) {
             Config.Module m = list.get(n);
-            int cx = x + 8 + (n % 2) * (COL + 4);
+            float in = Anim.get("row." + m.id(), 1f, -n * 0.25f);
+            int cx = x + 8 + (n % 2) * (COL + 4) + Math.round((1f - in) * 40);
             int cy = y + 36 + Math.round((n / 2 - smooth) * 28);
             if (cy < y + 8 || cy > y + H) continue;
             boolean hover = inside(mouseX, mouseY, cx, cy, COL, 24);
@@ -95,22 +98,41 @@ public class MenuScreen extends Screen {
         }
 
         dock(g, mouseX, mouseY);
-        shard(g, x - 26, y + 68, 2.6f, 0f);
-        shard(g, x + W - 18, y - 12, 2.4f, 1.6f);
-        shard(g, x + W + 14, y + 104, 2.2f, -0.6f);
-        shard(g, x + 72, y + H + 12, 2.6f, -0.8f);
+        loaf(g, x - 26, y + 68, 52, -0.2f);
+        loaf(g, x + W - 8, y - 14, 44, 0.5f);
+        loaf(g, x + W + 22, y + 112, 40, -0.4f);
+        loaf(g, x + 72, y + H + 18, 46, 0.2f);
         g.pose().popMatrix();
     }
 
-    private void shard(GuiGraphics g, int cx, int cy, float scale, float angle) {
-        float bob = (float) Math.sin(System.currentTimeMillis() / 600.0 + cx) * 2f;
-        Draw.glow(g, cx, cy, 32);
+    private void loaf(GuiGraphics g, int cx, int cy, int size, float angle) {
+        double time = System.currentTimeMillis() / 700.0 + cx;
+        Draw.glow(g, cx, cy, size, 90);
         g.pose().pushMatrix();
-        g.pose().translate(cx, cy + bob);
-        g.pose().rotate(angle);
-        g.pose().scale(scale, scale);
-        g.renderItem(new ItemStack(Items.BREAD), -8, -8);
+        g.pose().translate(cx, cy + (float) Math.sin(time) * 4f);
+        g.pose().rotate(angle + (float) Math.sin(time * 0.7) * 0.15f);
+        Draw.bread(g, 0, 0, size);
         g.pose().popMatrix();
+    }
+
+    /** Falling crumbs behind the panel. */
+    private void crumbs(GuiGraphics g) {
+        long now = System.currentTimeMillis();
+        for (int i = 0; i < 28; i++) {
+            int x = (int) ((i * 97L + 13) % Math.max(1, width) + Math.sin(now / 900.0 + i) * 6);
+            int y = (int) ((now / (28 + i % 7 * 6) + i * 61L) % (height + 10)) - 5;
+            Draw.round(g, x, y, 2 + i % 2, 2 + i % 2, 0x90E8B060);
+        }
+    }
+
+    /** Warm steam rising from the panel. */
+    private void steam(GuiGraphics g, int x, int y) {
+        long now = System.currentTimeMillis();
+        for (int i = 0; i < 9; i++) {
+            float t = (now / 2600f + i / 9f) % 1f;
+            int sx = x + 20 + i * (W - 40) / 8 + (int) (Math.sin(t * 6 + i) * 7);
+            Draw.glow(g, sx, y - (int) (t * 36), 6 + (int) (t * 10), (int) (70 * Math.sin(t * Math.PI)));
+        }
     }
 
     /** Bottom bar: modules, HUD editor, accent color. */
