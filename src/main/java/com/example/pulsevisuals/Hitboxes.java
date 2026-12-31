@@ -32,6 +32,7 @@ public final class Hitboxes {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return;
         float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        Visuals.emit(mc, partial);
         if (Config.get("target_ring") && mc.crosshairPickEntity instanceof LivingEntity target && !target.isInvisible()) {
             ring(target, partial);
         }

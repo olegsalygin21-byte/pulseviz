@@ -79,6 +79,7 @@ public final class Hud {
         if (mc.player == null || mc.level == null || mc.options.hideGui || !visible) return;
         Features.countClicks(mc);
         if (mc.screen instanceof HudEditorScreen) return;
+        Visuals.overlay(g, mc);
         for (Widget widget : WIDGETS) {
             if (!Config.get(widget.id())) {
                 Anim.reset("show." + widget.id());
@@ -235,7 +236,7 @@ public final class Hud {
         var effects = mc.player.getActiveEffects().stream()
                 .filter(e -> e != Features.ownNightVision).toList();
         if (effects.isEmpty() && !preview) return;
-        Draw.panel(g, x, y, 136, 24 + effects.size() * 14);
+        Draw.panel(g, x, y, 136, Math.round(Anim.get("potions.h", 24 + effects.size() * 14)));
         Draw.bread(g, x + 13, y + 11, 18);
         Draw.text(g, "Potions", x + 24, y + 7, Draw.TEXT);
         int row = y + 22;

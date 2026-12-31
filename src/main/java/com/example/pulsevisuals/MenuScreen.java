@@ -19,6 +19,7 @@ public class MenuScreen extends Screen {
     private int scroll = 0;
     private String search = "";
     private String info = "";
+    private boolean closing;
 
     public MenuScreen() {
         super(Component.literal("Pulse Visuals"));
@@ -48,7 +49,7 @@ public class MenuScreen extends Screen {
         int x = left();
         int y = top();
         crumbs(g);
-        float open = Anim.get("menu", 1f, 0f);
+        float open = Anim.get("menu", closing ? 0f : 1f, 0f);
         g.pose().pushMatrix();
         g.pose().translate(width / 2f, height / 2f + (1f - open) * 20f);
         g.pose().scale(0.9f + 0.1f * open, 0.9f + 0.1f * open);
@@ -78,17 +79,22 @@ public class MenuScreen extends Screen {
             Config.Module m = list.get(n);
             float in = Anim.get("row." + m.id(), 1f, -n * 0.25f);
             int cx = x + 8 + (n % 2) * (COL + 4) + Math.round((1f - in) * 40);
-            int cy = y + 36 + Math.round((n / 2 - smooth) * 28);
+            float exact = (n / 2 - smooth) * 28;
+            int cy = y + 36 + (int) Math.floor(exact);
             if (cy < y + 8 || cy > y + H) continue;
             boolean hover = inside(mouseX, mouseY, cx, cy, COL, 24);
             float h = Anim.get("hover." + m.id(), hover ? 1f : 0f);
             float t = Anim.get("on." + m.id(), Config.get(m.id()) ? 1f : 0f);
+            g.pose().pushMatrix();
+            g.pose().translate(0f, exact - (float) Math.floor(exact));
             Draw.round(g, cx, cy, COL, 24, Anim.mix(Draw.ROW, 0x30FFFFFF, h));
             Draw.text(g, Draw.trim(m.name(), 100), cx + 10 + Math.round(h * 3), cy + 8,
                     Anim.mix(Draw.MUTED, Draw.TEXT, Math.max(t, h)));
             Draw.text(g, "...", cx + COL - 48, cy + 5, Anim.mix(Draw.MUTED, Draw.TEXT, h));
             Draw.round(g, cx + COL - 30, cy + 7, 20, 10, Anim.mix(0x40FFFFFF, Draw.ACCENT, t));
-            Draw.round(g, cx + COL - 29 + Math.round(10 * t), cy + 8, 8, 8, Anim.mix(0xFFB5B3C0, Draw.TEXT, t));
+            g.pose().translate(10 * t, 0f);
+            Draw.round(g, cx + COL - 29, cy + 8, 8, 8, Anim.mix(0xFFB5B3C0, Draw.TEXT, t));
+            g.pose().popMatrix();
         }
         g.disableScissor();
         if (!info.isEmpty()) {
@@ -145,7 +151,12 @@ public class MenuScreen extends Screen {
         for (int i = 0; i < 4; i++) {
             int bx = x + 6 + i * 30;
             boolean hover = inside(mouseX, mouseY, bx, y + 4, 24, 20);
-            if (i == 0 || hover) Draw.round(g, bx, y + 4, 24, 20, i == 0 ? Draw.ACCENT : Draw.ROW);
+            float h = Anim.get("dock." + i, hover ? 1f : 0f);
+            int grow = Math.round(h * 2);
+            if (i == 0 || h > 0.02f) {
+                Draw.round(g, bx - grow, y + 4 - grow, 24 + grow * 2, 20 + grow * 2,
+                        i == 0 ? Draw.ACCENT : Anim.mix(0x00FFE2B0, 0x40FFE2B0, h));
+            }
         }
         for (int i = 0; i < 2; i++) {
             g.fill(x + 12, y + 11 + i * 6, x + 24, y + 12 + i * 6, Draw.TEXT);
@@ -233,6 +244,16 @@ public class MenuScreen extends Screen {
 
     private static boolean inside(double mx, double my, int x, int y, int w, int h) {
         return mx >= x && mx < x + w && my >= y && my < y + h;
+    }
+
+    @Override
+    public void onClose() {
+        closing = true;
+    }
+
+    @Override
+    public void tick() {
+        if (closing && (!Config.get("animations") || Anim.get("menu", 0f) < 0.08f)) minecraft.setScreen(null);
     }
 
     @Override

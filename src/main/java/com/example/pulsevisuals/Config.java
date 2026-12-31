@@ -17,6 +17,9 @@ public final class Config {
 
     public record Module(String id, String name, int tab) {
         public String about() {
+            for (String[] v : Visuals.LIST) {
+                if (v[0].equals(id)) return v[2];
+            }
             for (String[] info : Info.LIST) {
                 if (info[0].equals(id)) return info[2];
             }
@@ -111,6 +114,7 @@ public final class Config {
         add("no_shadows", "No Shadows", 0, false);
         add("death_chat", "Death Coords", 2, true);
         for (String[] info : Info.LIST) add(info[0], info[1], 3, false);
+        for (String[] v : Visuals.LIST) add(v[0], v[1], 0, false);
         add("sprint", "Sprint", 2, false);
         add("auto_respawn", "Auto Respawn", 2, false);
         add("zoom", "Zoom (клавиша C)", 2, true);

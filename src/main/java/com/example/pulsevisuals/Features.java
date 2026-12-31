@@ -137,6 +137,7 @@ public final class Features {
 
         boolean attack = mc.options.keyAttack.isDown();
         if (attack && !attackHeld && mc.screen == null && mc.crosshairPickEntity instanceof LivingEntity hit) {
+            Visuals.hit(hit);
             Info.combo = System.currentTimeMillis() - Info.lastHit < 3000 ? Info.combo + 1 : 1;
             Info.lastHit = System.currentTimeMillis();
             Info.reach = player.getEyePosition().distanceTo(hit.getBoundingBox().getCenter());
@@ -196,6 +197,7 @@ public final class Features {
 
         overrides(mc);
         effects(mc);
+        Visuals.tick(mc);
         trackPickups(mc);
         if (Config.get("auto_respawn") && mc.screen instanceof DeathScreen && mc.player.isDeadOrDying()) {
             mc.player.respawn();

@@ -17,6 +17,7 @@ public class SettingsScreen extends Screen {
         super(Component.literal("Pulse Settings"));
         this.parent = parent;
         this.group = group;
+        Anim.reset("settings");
     }
 
     private int left() { return (width - W) / 2; }
@@ -31,12 +32,21 @@ public class SettingsScreen extends Screen {
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
         int x = left();
         int y = top();
+        float open = Anim.get("settings", 1f, 0f);
+        g.pose().pushMatrix();
+        g.pose().translate(width / 2f, height / 2f);
+        g.pose().scale(0.9f + 0.1f * open, 0.9f + 0.1f * open);
+        g.pose().translate(-width / 2f, -height / 2f);
         Draw.panel(g, x, y, W, H);
         Draw.bread(g, x + 16, y + 15, 16);
         Draw.text(g, "Настройки: " + group, x + 30, y + 11, Draw.TEXT);
+        int selected = java.util.Arrays.asList(Settings.GROUPS).indexOf(group);
+        Draw.round(g, x + 8, Math.round(Anim.get("settings.tab", y + 32 + selected * 22)), 80, 18, Draw.ACCENT);
         for (int i = 0; i < Settings.GROUPS.length; i++) {
             boolean active = Settings.GROUPS[i].equals(group);
-            Draw.round(g, x + 8, y + 32 + i * 22, 80, 18, active ? Draw.ACCENT : Draw.ROW);
+            Draw.round(g, x + 8, y + 32 + i * 22, 80, 18, Anim.mix(Draw.ROW, 0x30FFE2B0,
+                    Anim.get("group." + i, !active && mouseX >= x + 8 && mouseX < x + 88
+                            && mouseY >= y + 32 + i * 22 && mouseY < y + 50 + i * 22 ? 1f : 0f)));
             Draw.text(g, Settings.GROUPS[i], x + 14, y + 37 + i * 22, Draw.TEXT);
         }
         int row = y + 30;
@@ -55,6 +65,7 @@ public class SettingsScreen extends Screen {
             row += 20;
         }
         Draw.text(g, "Правый клик по ползунку: сброс  •  Esc: назад", x + 10, y + H - 12, Draw.MUTED);
+        g.pose().popMatrix();
     }
 
     @Override

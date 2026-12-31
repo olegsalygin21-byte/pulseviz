@@ -29,7 +29,8 @@ public class HudEditorScreen extends Screen {
             int x = w.x(width);
             int y = w.y(height);
             Hud.drawScaled(g, minecraft, w, true);
-            int color = w == dragged || over(w, mouseX, mouseY) ? Draw.ACCENT : 0x60FFFFFF;
+            int color = Anim.mix(0x50FFFFFF, Draw.ACCENT,
+                    Anim.get("edit." + w.id(), w == dragged || over(w, mouseX, mouseY) ? 1f : 0f));
             g.fill(x - 1, y - 1, x + w.width() + 1, y, color);
             g.fill(x - 1, y + w.height(), x + w.width() + 1, y + w.height() + 1, color);
             g.fill(x - 1, y, x, y + w.height(), color);
