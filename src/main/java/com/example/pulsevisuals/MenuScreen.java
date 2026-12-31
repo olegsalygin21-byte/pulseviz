@@ -1,27 +1,45 @@
 package com.example.pulsevisuals;
 
+import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.PlayerFaceRenderer;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
-/** Transparent click GUI opened with Right Alt. */
+/** Click GUI opened with Right Alt. */
 public class MenuScreen extends Screen {
-    private static final int W = 300;
-    private static final int H = 170;
+    private static final int W = 344;
+    private static final int H = 180;
+    private static final int COL = 162;
+    private static final int ROWS = 5;
     private static int tab = 0;
+    private int scroll = 0;
+    private String search = "";
+    private String info = "";
 
     public MenuScreen() {
         super(Component.literal("Pulse Visuals"));
     }
 
     private int left() { return (width - W) / 2; }
-    private int top() { return (height - H) / 2; }
+    private int top() { return (height - H) / 2 - 8; }
 
-    /** No blur and only a light tint, so the world stays visible. */
+    /** Typing searches across all tabs. */
+    private List<Config.Module> shown() {
+        return Config.MODULES.stream()
+                .filter(m -> search.isEmpty() ? m.tab() == tab
+                        : m.name().toLowerCase().contains(search.toLowerCase()))
+                .toList();
+    }
+
     @Override
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float delta) {
-        g.fill(0, 0, width, height, 0x30000000);
+        g.fill(0, 0, width, height, 0x50000000);
     }
 
     @Override
@@ -30,25 +48,73 @@ public class MenuScreen extends Screen {
         int y = top();
         Draw.round(g, x, y, W, H, Draw.PANEL);
 
+        Draw.pulse(g, x + 12, y + 10);
         for (int i = 0; i < Config.TABS.length; i++) {
-            g.drawString(font, Config.TABS[i], x + 14 + i * 70, y + 12,
-                    i == tab ? Draw.TEXT : Draw.MUTED, false);
+            Draw.text(g, Config.TABS[i], x + 40 + i * 52, y + 12, i == tab ? Draw.TEXT : Draw.MUTED);
+            if (i > 0) g.fill(x + 34 + i * 52, y + 12, x + 35 + i * 52, y + 20, 0x30FFFFFF);
         }
-        g.fill(x + 14 + tab * 70, y + 23, x + 14 + tab * 70 + font.width(Config.TABS[tab]), y + 24, Draw.ACCENT);
+        String query = search.isEmpty() ? "Поиск: печатай" : search + "_";
+        Draw.text(g, Draw.trim(query, 90), x + W - 122, y + 12, Draw.MUTED);
+        if (minecraft.player != null) {
+            PlayerFaceRenderer.draw(g, minecraft.player.getSkin(), x + W - 24, y + 8, 16);
+        }
+        g.fill(x + 8, y + 29, x + W - 8, y + 30, 0x18FFFFFF);
 
-        int n = 0;
-        for (Config.Module m : Config.MODULES) {
-            if (m.tab() != tab) continue;
-            int cx = x + 8 + (n % 2) * 144;
-            int cy = y + 34 + (n / 2) * 26;
+        List<Config.Module> list = shown();
+        for (int n = scroll * 2; n < Math.min(list.size(), (scroll + ROWS) * 2); n++) {
+            Config.Module m = list.get(n);
+            int cx = x + 8 + (n % 2) * (COL + 4);
+            int cy = y + 36 + (n / 2 - scroll) * 28;
             boolean on = Config.get(m.id());
-            boolean hover = inside(mouseX, mouseY, cx, cy, 140, 22);
-            Draw.round(g, cx, cy, 140, 22, hover ? 0x45FFFFFF : Draw.ROW);
-            g.drawString(font, m.name(), cx + 8, cy + 7, on ? Draw.TEXT : Draw.MUTED, false);
-            Draw.round(g, cx + 110, cy + 6, 22, 10, on ? Draw.ACCENT : 0x80000000);
-            Draw.round(g, cx + (on ? 123 : 111), cy + 7, 8, 8, Draw.TEXT);
-            n++;
+            boolean hover = inside(mouseX, mouseY, cx, cy, COL, 24);
+            Draw.round(g, cx, cy, COL, 24, hover ? 0x2CFFFFFF : Draw.ROW);
+            Draw.text(g, Draw.trim(m.name(), 100), cx + 10, cy + 8, on || hover ? Draw.TEXT : Draw.MUTED);
+            Draw.text(g, "...", cx + COL - 48, cy + 5, hover ? Draw.TEXT : Draw.MUTED);
+            Draw.round(g, cx + COL - 30, cy + 7, 20, 10, on ? Draw.ACCENT : 0x40FFFFFF);
+            Draw.round(g, cx + COL - (on ? 19 : 29), cy + 8, 8, 8, on ? Draw.TEXT : 0xFFB5B3C0);
         }
+        if (!info.isEmpty()) {
+            int tw = Draw.width(info) + 16;
+            Draw.round(g, (width - tw) / 2, y - 20, tw, 17, Draw.PANEL);
+            Draw.text(g, info, (width - tw) / 2 + 8, y - 15, Draw.TEXT);
+        }
+
+        dock(g, mouseX, mouseY);
+        shard(g, x - 26, y + 68, 2.6f, 0f);
+        shard(g, x + W - 18, y - 12, 2.4f, 1.6f);
+        shard(g, x + W + 14, y + 104, 2.2f, -0.6f);
+        shard(g, x + 72, y + H + 12, 2.6f, -0.8f);
+    }
+
+    private void shard(GuiGraphics g, int cx, int cy, float scale, float angle) {
+        float bob = (float) Math.sin(System.currentTimeMillis() / 600.0 + cx) * 2f;
+        Draw.glow(g, cx, cy, 32);
+        g.pose().pushMatrix();
+        g.pose().translate(cx, cy + bob);
+        g.pose().rotate(angle);
+        g.pose().scale(scale, scale);
+        g.renderItem(new ItemStack(Items.AMETHYST_SHARD), -8, -8);
+        g.pose().popMatrix();
+    }
+
+    /** Bottom bar: modules, HUD editor, accent color. */
+    private void dock(GuiGraphics g, int mouseX, int mouseY) {
+        int x = width / 2 - 48;
+        int y = top() + H + 8;
+        Draw.round(g, x, y, 96, 28, Draw.PANEL);
+        for (int i = 0; i < 3; i++) {
+            int bx = x + 6 + i * 30;
+            boolean hover = inside(mouseX, mouseY, bx, y + 4, 24, 20);
+            if (i == 0 || hover) Draw.round(g, bx, y + 4, 24, 20, i == 0 ? Draw.ACCENT : Draw.ROW);
+        }
+        for (int i = 0; i < 2; i++) {
+            g.fill(x + 12, y + 11 + i * 6, x + 24, y + 12 + i * 6, Draw.TEXT);
+            g.fill(x + 15 + i * 4, y + 9 + i * 6, x + 18 + i * 4, y + 14 + i * 6, Draw.TEXT);
+        }
+        for (int i = 0; i < 4; i++) {
+            g.fill(x + 42 + i * 4, y + 9 + (i % 2) * 2, x + 43 + i * 4, y + 18 + (i % 2) * 2, Draw.TEXT);
+        }
+        Draw.round(g, x + 72, y + 8, 12, 12, Draw.ACCENT);
     }
 
     @Override
@@ -57,21 +123,58 @@ public class MenuScreen extends Screen {
         double mx = event.x();
         double my = event.y();
         for (int i = 0; i < Config.TABS.length; i++) {
-            if (inside(mx, my, left() + 14 + i * 70, top() + 8, 60, 18)) {
+            if (inside(mx, my, left() + 36 + i * 52, top() + 6, 50, 20)) {
                 tab = i;
+                scroll = 0;
+                search = "";
+                info = "";
                 return true;
             }
         }
-        int n = 0;
-        for (Config.Module m : Config.MODULES) {
-            if (m.tab() != tab) continue;
-            if (inside(mx, my, left() + 8 + (n % 2) * 144, top() + 34 + (n / 2) * 26, 140, 22)) {
-                Config.toggle(m.id());
-                return true;
-            }
-            n++;
+        int dockX = width / 2 - 48;
+        int dockY = top() + H + 8;
+        if (inside(mx, my, dockX + 36, dockY + 4, 24, 20)) {
+            minecraft.setScreen(new HudEditorScreen());
+            return true;
+        }
+        if (inside(mx, my, dockX + 66, dockY + 4, 24, 20)) {
+            Config.nextAccent();
+            return true;
+        }
+        List<Config.Module> list = shown();
+        for (int n = scroll * 2; n < Math.min(list.size(), (scroll + ROWS) * 2); n++) {
+            int cx = left() + 8 + (n % 2) * (COL + 4);
+            int cy = top() + 36 + (n / 2 - scroll) * 28;
+            if (!inside(mx, my, cx, cy, COL, 24)) continue;
+            Config.Module m = list.get(n);
+            if (mx >= cx + COL - 52 && mx < cx + COL - 34) info = m.about();
+            else Config.toggle(m.id());
+            return true;
         }
         return super.mouseClicked(event, doubleClick);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        int max = Math.max(0, (shown().size() + 1) / 2 - ROWS);
+        scroll = Math.clamp(scroll - (int) Math.signum(scrollY), 0, max);
+        return true;
+    }
+
+    @Override
+    public boolean charTyped(CharacterEvent event) {
+        if (search.length() < 20) search += Character.toString(event.codepoint());
+        scroll = 0;
+        return true;
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent event) {
+        if (event.key() == 259 && !search.isEmpty()) { // Backspace
+            search = search.substring(0, search.length() - 1);
+            return true;
+        }
+        return super.keyPressed(event);
     }
 
     private static boolean inside(double mx, double my, int x, int y, int w, int h) {

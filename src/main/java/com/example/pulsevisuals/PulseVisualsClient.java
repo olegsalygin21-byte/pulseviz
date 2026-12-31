@@ -22,10 +22,24 @@ public class PulseVisualsClient implements ClientModInitializer {
                 GLFW.GLFW_KEY_RIGHT_ALT,
                 KeyMapping.Category.MISC));
 
+        KeyMapping zoomKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                "key.pulsevisuals.zoom", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C,
+                KeyMapping.Category.MISC));
+
+        KeyMapping hudKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                "key.pulsevisuals.hud", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V,
+                KeyMapping.Category.MISC));
+        KeyMapping brightKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                "key.pulsevisuals.bright", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K,
+                KeyMapping.Category.MISC));
+
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (menuKey.consumeClick()) {
                 if (client.screen == null) client.setScreen(new MenuScreen());
             }
+            while (hudKey.consumeClick()) Hud.visible = !Hud.visible;
+            while (brightKey.consumeClick()) Config.toggle("full_bright");
+            Features.zoom(client, zoomKey.isDown());
             Features.tick(client);
         });
 
