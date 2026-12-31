@@ -24,6 +24,8 @@ public class MenuScreen extends Screen {
 
     public MenuScreen() {
         super(Component.literal("Pulse Visuals"));
+        Anim.reset("menu");
+        Anim.reset("scroll");
     }
 
     private int left() { return (width - W) / 2; }
@@ -39,14 +41,21 @@ public class MenuScreen extends Screen {
 
     @Override
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float delta) {
-        g.fill(0, 0, width, height, 0x50000000);
+        g.fill(0, 0, width, height, 0xB8000000);
     }
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
         int x = left();
         int y = top();
+        float open = Anim.get("menu", 1f, 0f);
+        g.pose().pushMatrix();
+        g.pose().translate(width / 2f, height / 2f + (1f - open) * 20f);
+        g.pose().scale(0.9f + 0.1f * open, 0.9f + 0.1f * open);
+        g.pose().translate(-width / 2f, -height / 2f);
         Draw.round(g, x, y, W, H, Draw.PANEL);
+        int line = Math.round(Anim.get("tab", x + 40 + tab * 52));
+        g.fill(line, y + 23, line + 30, y + 25, Draw.ACCENT);
 
         Draw.pulse(g, x + 12, y + 10);
         for (int i = 0; i < Config.TABS.length; i++) {
@@ -61,18 +70,24 @@ public class MenuScreen extends Screen {
         g.fill(x + 8, y + 29, x + W - 8, y + 30, 0x18FFFFFF);
 
         List<Config.Module> list = shown();
-        for (int n = scroll * 2; n < Math.min(list.size(), (scroll + ROWS) * 2); n++) {
+        float smooth = Anim.get("scroll", scroll);
+        g.enableScissor(x, y + 34, x + W, y + H - 2);
+        for (int n = 0; n < list.size(); n++) {
             Config.Module m = list.get(n);
             int cx = x + 8 + (n % 2) * (COL + 4);
-            int cy = y + 36 + (n / 2 - scroll) * 28;
-            boolean on = Config.get(m.id());
+            int cy = y + 36 + Math.round((n / 2 - smooth) * 28);
+            if (cy < y + 8 || cy > y + H) continue;
             boolean hover = inside(mouseX, mouseY, cx, cy, COL, 24);
-            Draw.round(g, cx, cy, COL, 24, hover ? 0x2CFFFFFF : Draw.ROW);
-            Draw.text(g, Draw.trim(m.name(), 100), cx + 10, cy + 8, on || hover ? Draw.TEXT : Draw.MUTED);
-            Draw.text(g, "...", cx + COL - 48, cy + 5, hover ? Draw.TEXT : Draw.MUTED);
-            Draw.round(g, cx + COL - 30, cy + 7, 20, 10, on ? Draw.ACCENT : 0x40FFFFFF);
-            Draw.round(g, cx + COL - (on ? 19 : 29), cy + 8, 8, 8, on ? Draw.TEXT : 0xFFB5B3C0);
+            float h = Anim.get("hover." + m.id(), hover ? 1f : 0f);
+            float t = Anim.get("on." + m.id(), Config.get(m.id()) ? 1f : 0f);
+            Draw.round(g, cx, cy, COL, 24, Anim.mix(Draw.ROW, 0x30FFFFFF, h));
+            Draw.text(g, Draw.trim(m.name(), 100), cx + 10 + Math.round(h * 3), cy + 8,
+                    Anim.mix(Draw.MUTED, Draw.TEXT, Math.max(t, h)));
+            Draw.text(g, "...", cx + COL - 48, cy + 5, Anim.mix(Draw.MUTED, Draw.TEXT, h));
+            Draw.round(g, cx + COL - 30, cy + 7, 20, 10, Anim.mix(0x40FFFFFF, Draw.ACCENT, t));
+            Draw.round(g, cx + COL - 29 + Math.round(10 * t), cy + 8, 8, 8, Anim.mix(0xFFB5B3C0, Draw.TEXT, t));
         }
+        g.disableScissor();
         if (!info.isEmpty()) {
             int tw = Draw.width(info) + 16;
             Draw.round(g, (width - tw) / 2, y - 20, tw, 17, Draw.PANEL);
@@ -84,6 +99,7 @@ public class MenuScreen extends Screen {
         shard(g, x + W - 18, y - 12, 2.4f, 1.6f);
         shard(g, x + W + 14, y + 104, 2.2f, -0.6f);
         shard(g, x + 72, y + H + 12, 2.6f, -0.8f);
+        g.pose().popMatrix();
     }
 
     private void shard(GuiGraphics g, int cx, int cy, float scale, float angle) {
@@ -93,7 +109,7 @@ public class MenuScreen extends Screen {
         g.pose().translate(cx, cy + bob);
         g.pose().rotate(angle);
         g.pose().scale(scale, scale);
-        g.renderItem(new ItemStack(Items.AMETHYST_SHARD), -8, -8);
+        g.renderItem(new ItemStack(Items.BREAD), -8, -8);
         g.pose().popMatrix();
     }
 
@@ -119,7 +135,7 @@ public class MenuScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (event.button() != 0) return super.mouseClicked(event, doubleClick);
+        if (event.button() > 1) return super.mouseClicked(event, doubleClick);
         double mx = event.x();
         double my = event.y();
         for (int i = 0; i < Config.TABS.length; i++) {
@@ -147,8 +163,14 @@ public class MenuScreen extends Screen {
             int cy = top() + 36 + (n / 2 - scroll) * 28;
             if (!inside(mx, my, cx, cy, COL, 24)) continue;
             Config.Module m = list.get(n);
-            if (mx >= cx + COL - 52 && mx < cx + COL - 34) info = m.about();
-            else Config.toggle(m.id());
+            boolean dots = mx >= cx + COL - 52 && mx < cx + COL - 34;
+            if (event.button() == 1 || dots) {
+                String changed = Config.cycle(m.id());
+                info = changed == null ? m.about() : changed;
+                if (m.id().equals("hit_sound")) Features.playHitSound(minecraft);
+            } else {
+                Config.toggle(m.id());
+            }
             return true;
         }
         return super.mouseClicked(event, doubleClick);

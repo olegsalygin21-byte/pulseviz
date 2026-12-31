@@ -30,12 +30,20 @@ public final class Hud {
     public record Widget(String id, int w, int h, float dx, float dy) {
         public int x(int screenW) {
             float[] p = Config.pos(id);
-            return Math.round((p == null ? dx : p[0]) * Math.max(0, screenW - w));
+            return Math.round((p == null ? dx : p[0]) * Math.max(0, screenW - width()));
         }
 
         public int y(int screenH) {
             float[] p = Config.pos(id);
-            return Math.round((p == null ? dy : p[1]) * Math.max(0, screenH - h));
+            return Math.round((p == null ? dy : p[1]) * Math.max(0, screenH - height()));
+        }
+
+        public int width() {
+            return Math.round(w * Config.scale(id));
+        }
+
+        public int height() {
+            return Math.round(h * Config.scale(id));
         }
     }
 
@@ -54,7 +62,11 @@ public final class Hud {
             new Widget("cps", 70, 17, 0.25f, 0.98f),
             new Widget("speed", 70, 17, 0.4f, 0.98f),
             new Widget("clock", 70, 17, 0.55f, 0.98f),
-            new Widget("pickups", 130, 62, 0.99f, 0.95f));
+            new Widget("pickups", 130, 62, 0.99f, 0.95f),
+            new Widget("memory", 90, 17, 0.99f, 0.02f),
+            new Widget("session", 90, 17, 0.78f, 0.02f),
+            new Widget("totems", 70, 17, 0.6f, 0.82f),
+            new Widget("low_hp", 110, 17, 0.5f, 0.68f));
 
     public static void render(GuiGraphics g, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
@@ -62,9 +74,24 @@ public final class Hud {
         Features.countClicks(mc);
         if (mc.screen instanceof HudEditorScreen) return;
         for (Widget widget : WIDGETS) {
-            if (!Config.get(widget.id())) continue;
-            draw(g, mc, widget, widget.x(g.guiWidth()), widget.y(g.guiHeight()), false);
+            if (!Config.get(widget.id())) {
+                Anim.reset("show." + widget.id());
+                continue;
+            }
+            drawScaled(g, mc, widget, false);
         }
+    }
+
+    private static final long START = System.currentTimeMillis();
+
+    public static void drawScaled(GuiGraphics g, Minecraft mc, Widget widget, boolean preview) {
+        float scale = Config.scale(widget.id());
+        float show = preview ? 1f : Anim.get("show." + widget.id(), 1f, 0f);
+        g.pose().pushMatrix();
+        g.pose().translate(widget.x(g.guiWidth()), widget.y(g.guiHeight()) + (1f - show) * 8f);
+        g.pose().scale(scale * (0.85f + 0.15f * show), scale * (0.85f + 0.15f * show));
+        draw(g, mc, widget, 0, 0, preview);
+        g.pose().popMatrix();
     }
 
     /** With preview set, empty elements still show a sample so they can be dragged. */
@@ -140,6 +167,29 @@ public final class Hud {
                     row += 12;
                 }
             }
+            case "memory" -> {
+                Runtime r = Runtime.getRuntime();
+                label(g, mc, widget, x, y, "RAM " + (r.totalMemory() - r.freeMemory()) / 1048576 + " МБ");
+            }
+            case "session" -> {
+                long sec = (System.currentTimeMillis() - START) / 1000;
+                label(g, mc, widget, x, y, String.format("%d:%02d:%02d", sec / 3600, sec / 60 % 60, sec % 60));
+            }
+            case "totems" -> {
+                int count = 0;
+                var inventory = mc.player.getInventory();
+                for (int i = 0; i < inventory.getContainerSize(); i++) {
+                    if (inventory.getItem(i).is(Items.TOTEM_OF_UNDYING)) count += inventory.getItem(i).getCount();
+                }
+                label(g, mc, widget, x, y, "Тотемы: " + count);
+            }
+            case "low_hp" -> {
+                if (preview || mc.player.getHealth() <= 6f && mc.player.isAlive()) {
+                    int pulse = (int) (150 + 80 * Math.sin(System.currentTimeMillis() / 150.0));
+                    Draw.round(g, x, y, 110, 17, pulse << 24 | 0xB91C1C);
+                    Draw.text(g, "Мало здоровья!", x + (110 - Draw.width("Мало здоровья!")) / 2, y + 5, Draw.TEXT);
+                }
+            }
             default -> {}
         }
     }
@@ -151,7 +201,7 @@ public final class Hud {
     }
 
     private static void card(GuiGraphics g, Minecraft mc, int x, int y, String name, float hp, float maxHp) {
-        int bar = (int) (90 * Math.min(1f, hp / Math.max(1f, maxHp)));
+        int bar = (int) Anim.get("hp." + name, 90 * Math.min(1f, hp / Math.max(1f, maxHp)));
         Draw.round(g, x, y, 130, 34, Draw.PANEL);
         boolean self = name.equals(mc.player.getName().getString());
         if (self) PlayerFaceRenderer.draw(g, mc.player.getSkin(), x + 7, y + 6, 12);
@@ -195,7 +245,7 @@ public final class Hud {
     }
 
     private static void key(GuiGraphics g, Minecraft mc, KeyMapping k, String label, int x, int y, int w) {
-        Draw.round(g, x, y, w, 20, k.isDown() ? Draw.ACCENT : Draw.PANEL);
+        Draw.round(g, x, y, w, 20, Anim.mix(Draw.PANEL, Draw.ACCENT, Anim.get("key." + label, k.isDown() ? 1f : 0f)));
         Draw.text(g, label, x + (w - Draw.width(label)) / 2, y + 6, Draw.TEXT);
     }
 

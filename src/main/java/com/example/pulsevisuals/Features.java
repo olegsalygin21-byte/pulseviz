@@ -4,10 +4,13 @@ import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.OptionInstance;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.core.BlockPos;
@@ -55,6 +58,45 @@ public final class Features {
         return PICKUPS.stream().map(Pickup::text).toList();
     }
 
+    private static final String[] SOUNDS = {"entity.experience_orb.pickup", "block.note_block.bell",
+            "entity.player.attack.crit", "block.anvil.land", "entity.generic.eat", "block.bubble_column.bubble_pop"};
+
+    static void playHitSound(Minecraft mc) {
+        if (mc.player == null) return;
+        String id = SOUNDS[Config.option("hit_sound") % SOUNDS.length];
+        mc.player.playSound(SoundEvent.createVariableRangeEvent(Identifier.withDefaultNamespace(id)), 0.6f, 1.2f);
+    }
+
+    private static <T> void override(OptionInstance<T> option, String id, T value, Function<String, T> parse) {
+        String saved = Config.SAVED.get(id);
+        if (Config.get(id)) {
+            if (saved == null) {
+                Config.SAVED.put(id, String.valueOf(option.get()));
+                option.set(value);
+                Config.save();
+            }
+        } else if (saved != null) {
+            option.set(parse.apply(saved));
+            Config.SAVED.remove(id);
+            Config.save();
+        }
+    }
+
+    private static void overrides(Minecraft mc) {
+        override(mc.options.damageTiltStrength(), "no_hurt_cam", 0.0, Double::parseDouble);
+        override(mc.options.fovEffectScale(), "static_fov", 0.0, Double::parseDouble);
+        override(mc.options.bobView(), "no_bobbing", false, Boolean::parseBoolean);
+        if (Config.get("smooth_camera")) {
+            mc.options.smoothCamera = true;
+            smoothing = true;
+        } else if (smoothing) {
+            mc.options.smoothCamera = false;
+            smoothing = false;
+        }
+    }
+
+    private static boolean smoothing;
+
     static void zoom(Minecraft mc, boolean held) {
         if (held && Config.get("zoom") && mc.screen == null) {
             if (savedFov < 0) savedFov = mc.options.fov().get();
@@ -88,9 +130,22 @@ public final class Features {
                             t.getRandomZ(0.6), 0, 0.1, 0);
                 }
             }
-            if (Config.get("hit_sound")) player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.5f, 1.4f);
+            if (Config.get("hit_sound")) playHitSound(mc);
+            if (Config.get("hit_bubble")) {
+                for (int i = 0; i < 40; i++) {
+                    double yaw = Math.PI * 2 * (i % 10) / 10;
+                    double pitch = Math.PI * (i / 10 + 0.5) / 4;
+                    mc.level.addParticle(ParticleTypes.END_ROD, t.getX(), t.getY() + t.getBbHeight() / 2, t.getZ(),
+                            Math.sin(pitch) * Math.cos(yaw) * 0.15, Math.cos(pitch) * 0.15,
+                            Math.sin(pitch) * Math.sin(yaw) * 0.15);
+                }
+            }
         }
         attackHeld = attack;
+
+        if (Config.get("trail") && speed > 1) {
+            mc.level.addParticle(ParticleTypes.END_ROD, player.getX(), player.getY() + 0.1, player.getZ(), 0, 0, 0);
+        }
 
         if (Config.get("no_weather")) {
             mc.level.setRainLevel(0);
@@ -121,6 +176,7 @@ public final class Features {
             return;
         }
 
+        overrides(mc);
         effects(mc);
         trackPickups(mc);
         if (Config.get("auto_respawn") && mc.screen instanceof DeathScreen && mc.player.isDeadOrDying()) {

@@ -9,8 +9,8 @@ import net.minecraft.resources.Identifier;
 
 /** Drawing helpers. Colors are ARGB. */
 public final class Draw {
-    public static final int PANEL = 0xB3171620;
-    public static final int ROW = 0x14FFFFFF;
+    public static final int PANEL = 0xEE0E0D14;
+    public static final int ROW = 0x12FFFFFF;
     public static final int TEXT = 0xFFFFFFFF;
     public static final int MUTED = 0xFF8E8C9C;
     public static final int[] ACCENTS = {0xFF6C4CF1, 0xFF3B82F6, 0xFF14B8A6, 0xFFEC4899, 0xFFF59E0B};

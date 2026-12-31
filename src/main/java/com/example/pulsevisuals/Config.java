@@ -26,7 +26,7 @@ public final class Config {
             Map.entry("crosshair", "Свой прицел"),
             Map.entry("jump_circles", "Круг из частиц при прыжке"),
             Map.entry("hit_particles", "Частицы при ударе"),
-            Map.entry("hit_sound", "Звук при ударе"),
+            Map.entry("hit_sound", "Правый клик: выбрать звук"),
             Map.entry("no_weather", "Убирает дождь и грозу"),
             Map.entry("watermark", "Ник, пинг и FPS"),
             Map.entry("player_card", "Голова и здоровье"),
@@ -41,6 +41,19 @@ public final class Config {
             Map.entry("clock", "Время"),
             Map.entry("pickups", "Что подобрано"),
             Map.entry("keybinds", "Список клавиш мода"),
+            Map.entry("animations", "Плавные анимации"),
+            Map.entry("stretch", "Правый клик: сила растяга"),
+            Map.entry("hitboxes", "Правый клик: стиль"),
+            Map.entry("trail", "След из частиц"),
+            Map.entry("hit_bubble", "Сфера в месте удара"),
+            Map.entry("smooth_camera", "Плавная камера"),
+            Map.entry("no_hurt_cam", "Без тряски при уроне"),
+            Map.entry("no_bobbing", "Без покачивания камеры"),
+            Map.entry("static_fov", "FOV не меняется от бега"),
+            Map.entry("low_hp", "Предупреждение о здоровье"),
+            Map.entry("memory", "Память игры"),
+            Map.entry("session", "Время в игре"),
+            Map.entry("totems", "Сколько тотемов"),
             Map.entry("sprint", "Автобег"),
             Map.entry("auto_respawn", "Авто-возрождение"),
             Map.entry("zoom", "Приближение на C"));
@@ -69,6 +82,19 @@ public final class Config {
         add("clock", "Clock", 1, false);
         add("pickups", "Item Pickup Log", 1, true);
         add("keybinds", "Keybinds", 1, true);
+        add("animations", "Плавность", 0, true);
+        add("stretch", "Растяг экрана", 0, false);
+        add("hitboxes", "Hitboxes", 0, false);
+        add("trail", "Trail", 0, false);
+        add("hit_bubble", "Hit Bubble", 0, false);
+        add("smooth_camera", "Smooth Camera", 0, false);
+        add("no_hurt_cam", "No Hurt Cam", 0, false);
+        add("no_bobbing", "No Bobbing", 0, false);
+        add("static_fov", "Static FOV", 0, false);
+        add("low_hp", "Low HP Alert", 1, true);
+        add("memory", "Memory", 1, false);
+        add("session", "Session Time", 1, false);
+        add("totems", "Totem Counter", 1, false);
         add("sprint", "Sprint", 2, false);
         add("auto_respawn", "Auto Respawn", 2, false);
         add("zoom", "Zoom (клавиша C)", 2, true);
@@ -95,7 +121,52 @@ public final class Config {
         save();
     }
 
+    public static final String[] SOUND_NAMES = {"Опыт", "Колокол", "Крит", "Наковальня", "Хруст хлеба", "Бульк"};
+    public static final float[] STRETCH = {1.15f, 1.33f, 1.6f, 0.8f};
+    private static final String[] HITBOX_NAMES = {"тонкие", "толстые", "с заливкой"};
+    private static final Map<String, Integer> OPTIONS = new LinkedHashMap<>();
+    private static final Map<String, Float> SCALES = new LinkedHashMap<>();
+    /** Vanilla settings remembered while a module overrides them. */
+    static final Map<String, String> SAVED = new LinkedHashMap<>();
+
+    public static int option(String id) {
+        return OPTIONS.getOrDefault(id, 0);
+    }
+
+    public static float stretch() {
+        return STRETCH[Math.floorMod(option("stretch"), STRETCH.length)];
+    }
+
+    /** Right click on a module. Returns the label of the new setting. */
+    public static String cycle(String id) {
+        int count = switch (id) {
+            case "hit_sound" -> SOUND_NAMES.length;
+            case "stretch" -> STRETCH.length;
+            case "hitboxes" -> HITBOX_NAMES.length;
+            default -> 0;
+        };
+        if (count == 0) return null;
+        int next = (option(id) + 1) % count;
+        OPTIONS.put(id, next);
+        save();
+        return switch (id) {
+            case "hit_sound" -> "Звук: " + SOUND_NAMES[next];
+            case "stretch" -> "Растяг: x" + STRETCH[next];
+            default -> "Хитбоксы: " + HITBOX_NAMES[next];
+        };
+    }
+
+    public static float scale(String id) {
+        return SCALES.getOrDefault(id, 1f);
+    }
+
+    public static void setScale(String id, float scale) {
+        SCALES.put(id, Math.clamp(scale, 0.5f, 2.0f));
+        save();
+    }
+
     public static void resetPositions() {
+        SCALES.clear();
         POS.clear();
         save();
     }
@@ -130,6 +201,14 @@ public final class Config {
             accent = 0;
         }
         for (String key : props.stringPropertyNames()) {
+            String value = props.getProperty(key);
+            try {
+                if (key.startsWith("option.")) OPTIONS.put(key.substring(7), Math.max(0, Integer.parseInt(value)));
+                if (key.startsWith("scale.")) SCALES.put(key.substring(6), Float.parseFloat(value));
+                if (key.startsWith("saved.")) SAVED.put(key.substring(6), value);
+            } catch (NumberFormatException e) {
+                System.err.println("Pulse Visuals: bad value " + key);
+            }
             if (!key.startsWith("pos.")) continue;
             String[] p = props.getProperty(key).split(",");
             try {
@@ -144,6 +223,9 @@ public final class Config {
         Properties props = new Properties();
         VALUES.forEach((k, v) -> props.setProperty(k, v.toString()));
         POS.forEach((k, v) -> props.setProperty("pos." + k, v[0] + "," + v[1]));
+        OPTIONS.forEach((k, v) -> props.setProperty("option." + k, v.toString()));
+        SCALES.forEach((k, v) -> props.setProperty("scale." + k, v.toString()));
+        SAVED.forEach((k, v) -> props.setProperty("saved." + k, v));
         props.setProperty("accent", Integer.toString(accent));
         try (Writer out = Files.newBufferedWriter(FILE)) {
             props.store(out, "Pulse Visuals");

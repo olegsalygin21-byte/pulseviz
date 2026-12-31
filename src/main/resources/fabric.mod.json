@@ -4,6 +4,7 @@
   "version": "${version}",
   "name": "Pulse Visuals",
   "environment": "client",
+  "mixins": ["pulsevisuals.mixins.json"],
   "entrypoints": { "client": ["com.example.pulsevisuals.PulseVisualsClient"] },
   "depends": { "fabricloader": ">=0.18.0", "minecraft": "1.21.11", "java": ">=21", "fabric-api": "*" }
 }
