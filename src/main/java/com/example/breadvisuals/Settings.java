@@ -8,7 +8,7 @@ import java.util.Map;
 public final class Settings {
     public record Option(String key, String group, String name, float min, float max, float step, float def) {}
 
-    public static final String[] GROUPS = {"Интерфейс", "Прицел", "Эффекты", "Удары", "Камера", "Друзья", "Небо"};
+    public static final String[] GROUPS = {"Интерфейс", "Прицел", "Эффекты", "Удары", "Камера", "Друзья", "Небо", "Руки"};
 
     public static final List<Option> ALL = List.of(
             new Option("opacity", "Интерфейс", "Непрозрачность панелей", 0.2f, 1f, 0.05f, 0.95f),
@@ -38,6 +38,13 @@ public final class Settings {
             new Option("friend_style", "Друзья", "Шапка (0) / нимб (1) / оба (2)", 0f, 2f, 1f, 0f),
             new Option("friend_glow", "Друзья", "Яркость свечения", 0f, 1f, 0.05f, 0.35f),
             new Option("friend_speed", "Друзья", "Скорость радуги", 0.2f, 3f, 0.2f, 0.6f),
+            new Option("hand_x", "Руки", "Вправо / влево", -0.8f, 0.8f, 0.05f, 0f),
+            new Option("hand_y", "Руки", "Вверх / вниз", -0.8f, 0.8f, 0.05f, 0f),
+            new Option("hand_z", "Руки", "Дальше / ближе", -0.8f, 0.8f, 0.05f, 0f),
+            new Option("hand_scale", "Руки", "Размер", 0.3f, 1.8f, 0.05f, 1f),
+            new Option("spin_speed", "Руки", "Скорость вращения", 0.2f, 4f, 0.2f, 1f),
+            new Option("square_size", "Удары", "Размер квадрата", 0.3f, 1.5f, 0.05f, 0.7f),
+            new Option("square_time", "Удары", "Квадрат держится, сек", 0.5f, 5f, 0.5f, 2.5f),
             new Option("sky_r", "Небо", "Свой цвет: красный", 0f, 255f, 1f, 120f),
             new Option("sky_g", "Небо", "Свой цвет: зелёный", 0f, 255f, 1f, 60f),
             new Option("sky_b", "Небо", "Свой цвет: синий", 0f, 255f, 1f, 200f));
@@ -81,6 +88,8 @@ public final class Settings {
             case "friends" -> "Друзья";
             case "smooth_turn" -> "Камера";
             case "sky_custom" -> "Небо";
+            case "hand_custom", "hand_spin" -> "Руки";
+            case "hit_square" -> "Удары";
             default -> null;
         };
     }

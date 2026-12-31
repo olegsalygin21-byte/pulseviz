@@ -17,6 +17,10 @@ public final class Config {
 
     public record Module(String id, String name, int tab) {
         public String about() {
+            for (String[] v : Hands.LIST) {
+                if (v[0].equals(id)) return v[2];
+            }
+            if (id.equals("hit_square")) return "Квадрат на том, кого ударил";
             if (id.startsWith("pack_")) return "Цвет неба и все частицы сразу";
             if (id.startsWith("fx_")) return "Правый клик: другой стиль";
             if (id.startsWith("sky_")) return "Цвет неба в обычном мире";
@@ -119,6 +123,8 @@ public final class Config {
         add("no_shadows", "No Shadows", 0, false);
         add("death_chat", "Death Coords", 2, true);
         for (String[] info : Info.LIST) add(info[0], info[1], 3, false);
+        add("hit_square", "Target Square", 0, true);
+        for (String[] v : Hands.LIST) add(v[0], v[1], 0, false);
         for (String[] v : Visuals.LIST) add(v[0], v[1], 0, false);
         add("friends", "Friends", 0, true);
         add("smooth_turn", "Сглаживание камеры", 0, false);

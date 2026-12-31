@@ -82,6 +82,7 @@ public final class Visuals {
             Gizmos.cuboid(new AABB(hit.getBlockPos()).inflate(0.003),
                     GizmoStyle.strokeAndFill(0xFF000000 | rgb, 2.5f, 0x30000000 | rgb));
         }
+        square(mc, partial);
         if (Config.get("friends")) {
             for (var other : mc.level.players()) {
                 if (other != mc.player && !other.isInvisible() && Config.isFriend(other.getName().getString())) {
@@ -106,6 +107,36 @@ public final class Visuals {
                 Gizmos.line(new Vec3(base.x + Math.cos(a) * 0.35, head + 0.45, base.z + Math.sin(a) * 0.35),
                         new Vec3(base.x + Math.cos(b) * 0.35, head + 0.45, base.z + Math.sin(b) * 0.35),
                         0xFFFFE27A, 5f);
+            }
+        }
+    }
+
+    /** Four rotating corners on the entity that was just hit, always facing the player. */
+    private static void square(Minecraft mc, float partial) {
+        if (!Config.get("hit_square") || victim == null || !victim.isAlive() || victim.isInvisible()) return;
+        long since = System.currentTimeMillis() - victimTime;
+        long total = (long) (Settings.get("square_time") * 1000);
+        if (since > total) return;
+        Vec3 look = mc.player.getViewVector(partial);
+        Vec3 side = look.cross(new Vec3(0, 1, 0));
+        if (side.lengthSqr() < 1e-4) return;
+        side = side.normalize();
+        Vec3 up = side.cross(look).normalize();
+        // placed just in front of the body so the model does not cover it
+        Vec3 center = victim.getPosition(partial).add(0, victim.getBbHeight() * 0.55, 0)
+                .subtract(look.scale(victim.getBbWidth() * 0.9));
+        double grow = 1 + Math.max(0, 200 - since) / 200.0;
+        double half = Settings.get("square_size") * 0.5 * grow;
+        double angle = since / 500.0;
+        Vec3 x = side.scale(Math.cos(angle)).add(up.scale(Math.sin(angle)));
+        Vec3 y = up.scale(Math.cos(angle)).subtract(side.scale(Math.sin(angle)));
+        int alpha = (int) (255 * Math.min(1.0, (total - since) / 300.0));
+        int color = alpha << 24 | (Draw.ACCENT & 0xFFFFFF);
+        for (int sx = -1; sx <= 1; sx += 2) {
+            for (int sy = -1; sy <= 1; sy += 2) {
+                Vec3 corner = center.add(x.scale(sx * half)).add(y.scale(sy * half));
+                Gizmos.line(corner, corner.subtract(x.scale(sx * half * 0.6)), color, 6f);
+                Gizmos.line(corner, corner.subtract(y.scale(sy * half * 0.6)), color, 6f);
             }
         }
     }
